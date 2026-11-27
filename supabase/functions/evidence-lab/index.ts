@@ -1,5 +1,5 @@
-// All database calls use the caller's verified Supabase Auth token and RLS.
-// This endpoint has no account-provisioning or paid-model operation.
+import {createTutor} from './tutor.js';
+import {cost,createProvider,TutorError} from './provider.js';
 const base=Deno.env.get('SUPABASE_URL')!;
 const anon=Deno.env.get('SUPABASE_ANON_KEY')!;
 const origin='https://colourfour.github.io';
@@ -14,6 +14,23 @@ async function read(req:Request){
   let p=0;const content=new Uint8Array(length);for(const chunk of chunks){content.set(chunk,p);p+=chunk.length;}
   try{const obj=JSON.parse(new TextDecoder().decode(content));if(obj&&typeof obj==='object'&&!Array.isArray(obj))return obj;}catch{}
   throw new Problem(400,'Invalid request.');
+}
+// Privileged calls are confined to trial accounting and generated items. Profile reads/writes use the caller's JWT.
+const key=Deno.env.get('EVIDENCE_LAB_DEEPSEEK_API_KEY')?.trim();
+const serverKey=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+async function tutorDB(path:string,method='GET',body?:unknown){
+  if(!serverKey)throw new Problem(503,'The class tutor is unavailable.');
+  const result=await fetch(base+'/rest/v1/'+path,{method,headers:{apikey:serverKey,Authorization:'Bearer '+serverKey,
+    'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),
+    redirect:'error',signal:AbortSignal.timeout(9000)});
+  if(!result.ok)throw new Problem(503,'The class tutor could not confirm its budget or question.');
+  const raw=await result.text();return raw?JSON.parse(raw):null;
+}
+async function policy(){
+  if(!key)return {live:false};
+  const [trial]=await tutorDB('evidence_lab_trial?select=enabled,started_at,used_microusd,cap_microusd&id=eq.true');
+  const expires=trial?.started_at?Date.parse(trial.started_at)+7*86400000:null;
+  return {live:!!trial?.enabled && (!expires||Date.now()<expires) && trial.cap_microusd-trial.used_microusd>=cost(1100000,450)};
 }
 Deno.serve(async req=>{
  try{
@@ -39,7 +56,7 @@ Deno.serve(async req=>{
    await api(path+'?on_conflict=user_id','POST',{user_id:user.id},'resolution=ignore-duplicates,return=minimal');
    const [p]=await api(path+'?select=version,state&user_id=eq.'+user.id);
    if(!p)throw new Problem(503,'Profile could not be loaded.');
-   return json(200,{member,progress:p,policy:{live:false,maxSpendUsd:0}});
+   return json(200,{member,progress:p,policy:await policy().catch(()=>({live:false}))});
   }
   if(action==='save'){
    const d=await read(req);
@@ -49,7 +66,19 @@ Deno.serve(async req=>{
    if(!out)return json(409,{error:'Another session saved newer progress. Sign in again to load it.'});
    return json(200,out);
   }
-  if(['quiz','coach'].includes(action||''))return json(503,{error:'Paid tutoring is paused. Use the saved questions.',policy:{maxSpendUsd:0,live:false}});
+  if(action==='quiz'||action==='coach'){
+    if(!key)return json(503,{error:'The class tutor is waiting for its provider key. Saved practice is ready.'});
+    const data=await read(req);
+    const tutor=createTutor(createProvider(key,tutorDB,user.id),
+      async (items:Array<{id:string}>)=>{await tutorDB('evidence_lab_questions','POST',items.map(item=>({id:item.id,student:user.id,item})));},
+      async (id:string)=>{
+        if(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id))return undefined;
+        const [row]=await tutorDB('evidence_lab_questions?select=item&id=eq.'+id+'&student=eq.'+user.id);
+        return row?.item;
+      });
+    const result=action==='quiz'?{questions:await tutor.makeQuiz(data)}:await tutor.coach(data);
+    return json(200,result);
+  }
   return json(404,{error:'Unknown action.'});
- }catch(e){return json(e instanceof Problem?e.status:503,{error:e instanceof Problem?e.message:'The class service is temporarily unavailable.'});}
+ }catch(e){return json(e instanceof Problem||e instanceof TutorError?e.status:503,{error:e instanceof Problem||e instanceof TutorError?e.message:'The class service is temporarily unavailable.'});}
 });
