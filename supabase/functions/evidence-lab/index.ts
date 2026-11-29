@@ -1,3 +1,4 @@
+import {hasGuide,submitDialogue} from './dialogue.js';
 import {createTutor} from './tutor.js';
 import {cost,createProvider,TutorError} from './provider.js';
 const base=Deno.env.get('SUPABASE_URL')!;
@@ -18,10 +19,10 @@ async function read(req:Request){
 // Privileged calls are confined to trial accounting and generated items. Profile reads/writes use the caller's JWT.
 const key=Deno.env.get('EVIDENCE_LAB_DEEPSEEK_API_KEY')?.trim();
 const serverKey=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-async function tutorDB(path:string,method='GET',body?:unknown){
+async function tutorDB(path:string,method='GET',body?:unknown,prefer?:string){
   if(!serverKey)throw new Problem(503,'The class tutor is unavailable.');
   const result=await fetch(base+'/rest/v1/'+path,{method,headers:{apikey:serverKey,Authorization:'Bearer '+serverKey,
-    'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),
+    'Content-Type':'application/json',...(prefer?{Prefer:prefer}:{})},body:body===undefined?undefined:JSON.stringify(body),
     redirect:'error',signal:AbortSignal.timeout(9000)});
   if(!result.ok)throw new Problem(503,'The class tutor could not confirm its budget or question.');
   const raw=await result.text();return raw?JSON.parse(raw):null;
@@ -56,7 +57,9 @@ Deno.serve(async req=>{
    await api(path+'?on_conflict=user_id','POST',{user_id:user.id},'resolution=ignore-duplicates,return=minimal');
    const [p]=await api(path+'?select=version,state&user_id=eq.'+user.id);
    if(!p)throw new Problem(503,'Profile could not be loaded.');
-   return json(200,{member,progress:p,policy:await policy().catch(()=>({live:false}))});
+   const [trial,threads]=await Promise.all([policy().catch(()=>({live:false})),
+     api('/rest/v1/evidence_lab_dialogues?select=lesson,revision,state&student=eq.'+user.id+'&revision=gt.0')]);
+   return json(200,{member,progress:p,policy:trial,dialogues:Object.fromEntries(threads.map((t:any)=>[t.lesson,{revision:t.revision,state:t.state}]))});
   }
   if(action==='save'){
    const d=await read(req);
@@ -65,6 +68,16 @@ Deno.serve(async req=>{
      {state:d.state,version:d.version+1,updated_at:new Date().toISOString()},'return=representation');
    if(!out)return json(409,{error:'Another session saved newer progress. Sign in again to load it.'});
    return json(200,out);
+  }
+  if(action==='dialogue'){
+    const data=await read(req);
+    if(!hasGuide(data.lesson))return json(400,{error:'Unknown lesson.'});
+    const [row]=await api('/rest/v1/evidence_lab_dialogues?select=revision,state&student=eq.'+user.id+'&lesson=eq.'+data.lesson);
+    return json(200,row||{revision:0,state:{}});
+  }
+  if(action==='discuss'){
+    if(!key)return json(503,{error:'Live tutoring is unavailable. You can use the lesson reading and saved practice.'});
+    return json(200,await submitDialogue(await read(req),user.id,tutorDB,createProvider(key,tutorDB,user.id)));
   }
   if(action==='quiz'||action==='coach'){
     if(!key)return json(503,{error:'The class tutor is waiting for its provider key. Saved practice is ready.'});

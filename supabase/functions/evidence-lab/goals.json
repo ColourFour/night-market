@@ -1,0 +1,162 @@
+{
+  "start": {
+    "opener": "Before anyone tosses a coin, Sam says it favors heads. What two claims would you write down, and what job does each one do?",
+    "core": {
+      "goal": "Identify a fair-coin baseline and a heads-favoring alternative about the true chance of heads. Explain how one supplies the model and the other says what evidence to look for.",
+      "reading": "The baseline",
+      "teaching": "Use the fair coin to predict what chance alone could produce. The claim about extra heads tells you which departures are evidence.",
+      "check": "A spinner should land on blue one time in four. You suspect it lands on blue less often. Which chance would you use to simulate, and which results would count against it?"
+    },
+    "stretch": {
+      "goal": "Explain why treating the null as a working model allows comparison without proving it true.",
+      "reading": "Why start by assuming H₀?",
+      "teaching": "A probability calculated under a model tells us what that model predicts. The data can be consistent with several possible models.",
+      "opener": "Suppose 20 tosses give exactly 10 heads. A friend says that proves the coin is fair. What can you actually conclude?",
+      "check": "Two different coins each produce 10 heads in 20 flips. What does that tell you about whether the two true head probabilities must match?"
+    }
+  },
+  "null": {
+    "opener": "Before tossing a coin, you suspect it favors tails. If you record the number of heads, which results would support your suspicion, and why?",
+    "core": {
+      "goal": "Connect the direction of a prespecified alternative about the true chance of heads to low, high, or either extreme head counts.",
+      "reading": "Choose a research question",
+      "teaching": "With heads as the recorded outcome, a tails bias means fewer heads than a fair coin usually gives. Decide which direction counts before collecting data.",
+      "check": "You think a spinner favors blue, and you count blue results. Which side of the fair-spinner distribution would support your claim?"
+    },
+    "stretch": {
+      "goal": "Explain the effect of choosing a direction after seeing the data and when a two-sided alternative is appropriate.",
+      "reading": "Choose a research question",
+      "teaching": "If either direction would surprise you, include both from the outset. Picking the more striking side afterward leaves out other results you would also have counted.",
+      "opener": "A class plans to report whichever side looks unusual after the tosses. How could they set up an honest test before collecting data?",
+      "check": "Someone suspects a machine fills bottles incorrectly, either too much or too little. How should the evidence rule be chosen before sampling?"
+    }
+  },
+  "distribution": {
+    "opener": "A fair coin is tossed 20 times and gives 12 heads. Someone says the coin cannot be fair because half of 20 is 10. How would you respond?",
+    "core": {
+      "goal": "Distinguish an expected count from a guaranteed count. Describe repeated sets of 20 fair tosses as a reference for judging how unusual 12 is.",
+      "reading": "Repeat the fair-coin experiment",
+      "teaching": "Ten is the average over many sets of 20. Individual sets vary, so compare the observed count with counts from repeated sets under the fair-coin model.",
+      "check": "A fair die is rolled 60 times and gives 12 sixes. What would you repeat to decide whether 12 is unusual?"
+    },
+    "stretch": {
+      "goal": "Explain how to read an entire null distribution as frequencies of sample statistics across repetitions with the sample size held fixed.",
+      "reading": "Why use repeated experiments?",
+      "teaching": "Each repetition contributes one count to the graph. The fraction of repetitions in the relevant bars estimates how often that collection of outcomes occurs under the model.",
+      "opener": "In 500 sets of 20 flips, the bar above 12 has height 55. What does that bar represent?",
+      "check": "To study at least 12 heads, why would reading just the bar at 12 leave out relevant repetitions?"
+    }
+  },
+  "simulate": {
+    "opener": "A coin gives 15 heads in 20 tosses. You suspected a heads bias before tossing. Which simulated results should count toward the p-value, and what coin should the simulation use?",
+    "core": {
+      "goal": "Use repeated sets of 20 fair tosses and count 15 or more heads, including the observed result. Identify the fraction of all repetitions as the estimate.",
+      "reading": "Key definition · p-value",
+      "teaching": "Simulate the null model many times. Count repetitions as extreme as the observation in the direction specified in advance, including the observation itself. Divide by all repetitions.",
+      "check": "You suspect a tails bias and observe 6 heads in 20. Which experiments count when you estimate the p-value, and what goes in the denominator?"
+    },
+    "stretch": {
+      "goal": "Distinguish simulation noise from the underlying null probability and explain why more repetitions usually stabilize the estimate.",
+      "reading": "Lab · Estimate the tail probability",
+      "teaching": "Each run estimates the same model probability. More simulated experiments reduce the typical sampling noise in the fraction; they do not change the original sample.",
+      "opener": "Two groups simulate the same test and estimate 0.018 and 0.024. What would running more simulations change?",
+      "check": "The first 100 simulated experiments contain no extreme result. How would you interpret that zero and investigate it?"
+    }
+  },
+  "tails": {
+    "opener": "The alternative says the mean decreased, but the observed z-score is +2. Which side of +2 should you shade for the p-value, and why?",
+    "core": {
+      "goal": "Select the tail from the alternative and use the observed statistic as the cutoff, even when the observed sign points the other way.",
+      "reading": "Three formulas for tail areas",
+      "teaching": "A decrease makes small values evidence. For a decrease test, shade everything at or below the observed statistic, wherever that statistic fell.",
+      "check": "An increase is predicted, but the observed z-score is −1. Which area is the p-value? Explain why it should be large or small."
+    },
+    "stretch": {
+      "goal": "For a two-sided test under a symmetric null, identify both sets of outcomes at least as far from zero as the observation.",
+      "reading": "Three formulas for tail areas",
+      "teaching": "In a symmetric two-sided test, distance from zero measures extremeness. Include equally distant outcomes in both directions.",
+      "opener": "How would the shaded region change if the alternative said the mean changed in either direction and z was still +2?",
+      "check": "For a two-sided test with z = −2, a classmate doubles the area to the right of −2. How would you correct the diagram?"
+    }
+  },
+  "decide": {
+    "opener": "A test gives p = 0.032. One team chose α = 0.05 and another chose α = 0.01 before collecting data. What does each team decide, and why?",
+    "core": {
+      "goal": "Compare p with the prespecified α: reject at 0.05 and fail to reject at 0.01. Explain the difference using the evidence threshold.",
+      "reading": "About the decision rule",
+      "teaching": "Reject when p is at most the chosen threshold. A smaller threshold asks for stronger evidence. Failing to reject leaves the baseline plausible.",
+      "check": "With p = 0.018, the rule was fixed at α = 0.01. How would you report what the data support?"
+    },
+    "stretch": {
+      "goal": "Explain how choosing α in advance controls false alarms and why moving it after observing p undermines that interpretation.",
+      "reading": "Two ways a test can be wrong (Type I and II errors)",
+      "teaching": "A threshold fixed in advance limits the long-run chance of rejecting a true null under a valid test. Changing the rule after seeing p changes that error process.",
+      "opener": "A team sees p = 0.032, then changes its cutoff from 0.01 to 0.05. What is wrong with its claim that it followed its original rule?",
+      "check": "A school wants fewer false alarms when the null really is true. Which way should it move α before its next test, and why?"
+    }
+  },
+  "proportions": {
+    "opener": "Historically 40% of students take the bus. Today 50 of 100 sampled students take it. Which number is the null proportion, which is the sample proportion, and what is the gap?",
+    "core": {
+      "goal": "Distinguish the assumed population proportion from the observed sample fraction. Calculate the observed-minus-null difference in percentage points.",
+      "reading": "Another example · school bus",
+      "teaching": "The null proportion is the baseline for the population. Divide the observed count by the sample size for the sample proportion. Subtract the baseline to get the gap.",
+      "check": "A club expects 30% participation and observes 32 of 80 students. What is the observed percentage-point difference from the baseline?"
+    },
+    "stretch": {
+      "goal": "Explain why a percentage-point difference alone is insufficient evidence without knowing its variability under the null.",
+      "reading": "Another example · school bus",
+      "teaching": "The same observed gap can be common in a small sample and unusual in a large one. Compare the gap with the expected sampling variation.",
+      "opener": "Another sample also shows 50% against a 40% baseline, from just ten students. Why might that gap give different evidence?",
+      "check": "Two reports give the same difference from the baseline but omit their sample sizes. What would you need before comparing the evidence?"
+    }
+  },
+  "standarderror": {
+    "opener": "Two classes sample 100 and 400 independent coin tosses from a fair coin. Which sample proportion should vary less from run to run, and by what factor?",
+    "core": {
+      "goal": "Interpret standard error as the typical spread of repeated sample proportions and explain why quadrupling n halves SE at fixed null proportion.",
+      "reading": "Compare two sample sizes",
+      "teaching": "At a fixed null proportion, standard error is proportional to 1/√n. Four times as many independent observations makes the spread of the sample proportion half as large.",
+      "check": "At the same null proportion, a survey grows from 50 to 200 independent observations. What happens to the spread of repeated sample percentages?"
+    },
+    "stretch": {
+      "goal": "Relate SE to the strength of evidence for a fixed observed difference without assuming that a larger sample guarantees a particular result.",
+      "reading": "Compare two sample sizes",
+      "teaching": "Measure the observed difference in units of SE. If the difference stays fixed and SE shrinks, that difference lies farther from the baseline in standard-error units.",
+      "opener": "If both samples show 55% heads, why is the same five-point gap more surprising in the larger sample?",
+      "check": "A student says increasing sample size guarantees the observed proportion will be farther from the baseline. What changes reliably, and what can still vary?"
+    }
+  },
+  "ztest": {
+    "opener": "The null predicts 0.50, the observed proportion is 0.60, and the standard error is 0.05. What is z, and what does that number mean here?",
+    "core": {
+      "goal": "Standardize the observed-minus-null difference by the null SE. Interpret the sign and size as distance above or below the null in standard errors.",
+      "reading": "Think in standard errors",
+      "teaching": "Compute (observed proportion − null proportion) / null SE. The sign gives the direction; its magnitude counts standard errors from the baseline.",
+      "check": "The null predicts 0.50, SE is 0.05, and the sample gives 0.45. How would you describe this result in standard-error units?"
+    },
+    "stretch": {
+      "goal": "Connect a valid one-proportion z statistic to the prespecified tail and a contextual conclusion, conditional on the sampling and approximation assumptions.",
+      "reading": "Full AP-style written solution and calculator method",
+      "teaching": "For the bus test, random sampling, independence and sufficiently large expected counts justify the approximation. Use the prespecified right tail, then compare the p-value with α.",
+      "opener": "The bus survey tests for an increase above 40%. Under valid sampling, z ≈ 2.04 gives a right-tail p ≈ 0.021. At α = 0.05, what conclusion is justified?",
+      "check": "Suppose the same bus figures came from recruiting only at a bus stop. How would that affect the conclusion about all students?"
+    }
+  },
+  "meaning": {
+    "opener": "A test gives p = 0.03. Maya says, “There’s only a 3% chance the null hypothesis is true.” Do you agree? Explain what the 3% measures.",
+    "core": {
+      "goal": "Condition on the null and test assumptions. Explain that 3% describes results at least as extreme in the specified test, rather than the probability the null is true.",
+      "reading": "“p = 0.03 means H₀ has a 3% chance of being true.”",
+      "teaching": "Start by supposing the null model is true. The 3% counts how often results this extreme or more extreme would occur under that model.",
+      "check": "A different test gives p = 0.08. In 1,000 repetitions under its null model, what would you expect to see roughly 80 times?"
+    },
+    "stretch": {
+      "goal": "Separate statistical evidence from practical importance. Relate a small p-value for a small effect to sample size or uncertainty.",
+      "reading": "Same change, different evidence",
+      "teaching": "An effect estimate tells you how large the change is. A p-value depends on its size relative to sampling variability. A large study can detect a very small difference.",
+      "opener": "Now suppose 100,000 students were surveyed. Could p = 0.03 go with a difference too small to matter to the school? Explain.",
+      "check": "Two surveys both find a rise from 50% to 52%. The larger survey gives a much smaller p-value. What changed about the evidence, and what stayed the same about the effect?"
+    }
+  }
+}
