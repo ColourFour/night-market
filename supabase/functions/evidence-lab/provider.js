@@ -20,7 +20,7 @@ export function createProvider(key,db,student,transport=fetch) {
         headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
         body:JSON.stringify({model:'deepseek-flash',thinking:{type:'disabled'},response_format:{type:'json_object'},
           max_tokens:maxTokens,stream:false,messages:[
-            {role:'system',content:instructions+' Return one JSON object matching this JSON schema: '+JSON.stringify(schema)},
+            {role:'system',content:instructions+' Use p for a population proportion, p₀ for its hypothesized null value and p̂ for the sample proportion. Always spell out “p-value” for the test probability, including in equations, diagrams and feedback. Accept equivalent notation in student work. Return one JSON object matching this JSON schema: '+JSON.stringify(schema)},
             {role:'user',content:JSON.stringify(source)}]})
       });
     } catch { throw new TutorError(503,unavailable); } // Unknown billing retains the full hold.

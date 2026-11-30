@@ -1,15 +1,15 @@
 import material from './chapter.json' with { type: 'json' };
 import { TutorError } from './provider.js';
 const facts = {
-  start: 'Coin: H₀: π = 0.50 with Hₐ: π > 0.50 for a heads bias. Choose hypotheses before observing the sample.',
-  null: 'For a fair-coin baseline π = 0.50. Favoring heads means π > 0.50, favoring tails means π < 0.50, any bias means π ≠ 0.50. π is a population parameter.',
+  start: 'Coin: H₀: p = 0.50 with Hₐ: p > 0.50 for a heads bias. Choose hypotheses before observing the sample.',
+  null: 'For a fair-coin baseline p = 0.50. Favoring heads means p > 0.50, favoring tails means p < 0.50, any bias means p ≠ 0.50. p is a population parameter.',
   distribution: 'The count in 20 independent fair flips has mean 10, with variation. A null distribution describes repeated statistics under H₀.',
-  simulate: '15 heads in 20 independent tosses: right-tail P(X ≥ 15) = 0.0206947 at π = 0.50. Count the observed value and more extreme outcomes. A simulated fraction estimates a probability.',
-  tails: 'At z = 2 the right tail is 0.02275, left tail 0.97725 and two-sided p ≈ 0.04550. At z = −2 the tails swap.',
-  decide: 'With p = 0.032 reject at α = 0.05 and fail to reject at α = 0.01. Choose α in advance. Failing to reject does not establish H₀.',
-  proportions: 'For 32 of 80 participating and a 30% baseline, π̂ = 0.40, π₀ = 0.30. Their difference is 10 percentage points.',
-  standarderror: 'SE = √(π₀(1 − π₀)/n). At π₀ = 0.50, n = 100 gives 0.05; n = 400 gives 0.025. Quadrupling n halves SE.',
-  ztest: 'Bus example: 50 of 100, π₀ = 0.40, right-sided. SE ≈ 0.04899; z ≈ 2.041; p ≈ 0.0206. Random sampling, independence and large null expected counts are required.',
+  simulate: '15 heads in 20 independent tosses: right-tail P(X ≥ 15) = 0.0206947 at p = 0.50. Count the observed value and more extreme outcomes. A simulated fraction estimates a probability.',
+  tails: 'At z = 2 the right tail is 0.02275, left tail 0.97725 and two-sided p-value ≈ 0.04550. At z = −2 the tails swap.',
+  decide: 'With a p-value of 0.032 reject at α = 0.05 and fail to reject at α = 0.01. Choose α in advance. Failing to reject does not establish H₀.',
+  proportions: 'For 32 of 80 participating and a 30% baseline, p̂ = 0.40, p₀ = 0.30. Their difference is 10 percentage points.',
+  standarderror: 'SE = √(p₀(1 − p₀)/n). At p₀ = 0.50, n = 100 gives 0.05; n = 400 gives 0.025. Quadrupling n halves SE.',
+  ztest: 'Bus example: 50 of 100, p₀ = 0.40, right-sided. SE ≈ 0.04899; z ≈ 2.041; p-value ≈ 0.0206. Random sampling, independence and large null expected counts are required.',
   meaning: 'A smaller p-value can reflect a larger sample or smaller variability. Report effect estimates and uncertainty. Statistical significance alone does not establish importance or cause.'
 };
 const word = {type:'string'};

@@ -1,4 +1,4 @@
-import {hasGuide,submitDialogue} from './dialogue.js';
+import {currentDialogue,hasGuide,submitDialogue} from './dialogue.js';
 import {createTutor} from './tutor.js';
 import {cost,createProvider,TutorError} from './provider.js';
 const base=Deno.env.get('SUPABASE_URL')!;
@@ -59,7 +59,7 @@ Deno.serve(async req=>{
    if(!p)throw new Problem(503,'Profile could not be loaded.');
    const [trial,threads]=await Promise.all([policy().catch(()=>({live:false})),
      api('/rest/v1/evidence_lab_dialogues?select=lesson,revision,state&student=eq.'+user.id+'&revision=gt.0')]);
-   return json(200,{member,progress:p,policy:trial,dialogues:Object.fromEntries(threads.map((t:any)=>[t.lesson,{revision:t.revision,state:t.state}]))});
+   return json(200,{member,progress:p,policy:trial,dialogues:Object.fromEntries(threads.map((t:any)=>[t.lesson,{revision:t.revision,state:currentDialogue(t.state)}]))});
   }
   if(action==='save'){
    const d=await read(req);
@@ -73,7 +73,7 @@ Deno.serve(async req=>{
     const data=await read(req);
     if(!hasGuide(data.lesson))return json(400,{error:'Unknown lesson.'});
     const [row]=await api('/rest/v1/evidence_lab_dialogues?select=revision,state&student=eq.'+user.id+'&lesson=eq.'+data.lesson);
-    return json(200,row||{revision:0,state:{}});
+    return json(200,row?{revision:row.revision,state:currentDialogue(row.state)}:{revision:0,state:{}});
   }
   if(action==='discuss'){
     if(!key)return json(503,{error:'Live tutoring is unavailable. You can use the lesson reading and saved practice.'});

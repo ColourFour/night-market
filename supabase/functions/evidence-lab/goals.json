@@ -80,18 +80,18 @@
     }
   },
   "decide": {
-    "opener": "A test gives p = 0.032. One team chose α = 0.05 and another chose α = 0.01 before collecting data. What does each team decide, and why?",
+    "opener": "A test gives a p-value of 0.032. One team chose α = 0.05 and another chose α = 0.01 before collecting data. What does each team decide, and why?",
     "core": {
-      "goal": "Compare p with the prespecified α: reject at 0.05 and fail to reject at 0.01. Explain the difference using the evidence threshold.",
+      "goal": "Compare the p-value with the prespecified α: reject at 0.05 and fail to reject at 0.01. Explain the difference using the evidence threshold.",
       "reading": "About the decision rule",
-      "teaching": "Reject when p is at most the chosen threshold. A smaller threshold asks for stronger evidence. Failing to reject leaves the baseline plausible.",
-      "check": "With p = 0.018, the rule was fixed at α = 0.01. How would you report what the data support?"
+      "teaching": "Reject when the p-value is at most the chosen threshold. A smaller threshold asks for stronger evidence. Failing to reject leaves the baseline plausible.",
+      "check": "With a p-value of 0.018, the rule was fixed at α = 0.01. How would you report what the data support?"
     },
     "stretch": {
-      "goal": "Explain how choosing α in advance controls false alarms and why moving it after observing p undermines that interpretation.",
+      "goal": "Explain how choosing α in advance controls false alarms and why moving it after observing the p-value undermines that interpretation.",
       "reading": "Two ways a test can be wrong (Type I and II errors)",
-      "teaching": "A threshold fixed in advance limits the long-run chance of rejecting a true null under a valid test. Changing the rule after seeing p changes that error process.",
-      "opener": "A team sees p = 0.032, then changes its cutoff from 0.01 to 0.05. What is wrong with its claim that it followed its original rule?",
+      "teaching": "A threshold fixed in advance limits the long-run chance of rejecting a true null under a valid test. Changing the rule after seeing the p-value changes that error process.",
+      "opener": "A team sees a p-value of 0.032, then changes its cutoff from 0.01 to 0.05. What is wrong with its claim that it followed its original rule?",
       "check": "A school wants fewer false alarms when the null really is true. Which way should it move α before its next test, and why?"
     }
   },
@@ -139,23 +139,23 @@
       "goal": "Connect a valid one-proportion z statistic to the prespecified tail and a contextual conclusion, conditional on the sampling and approximation assumptions.",
       "reading": "Full AP-style written solution and calculator method",
       "teaching": "For the bus test, random sampling, independence and sufficiently large expected counts justify the approximation. Use the prespecified right tail, then compare the p-value with α.",
-      "opener": "The bus survey tests for an increase above 40%. Under valid sampling, z ≈ 2.04 gives a right-tail p ≈ 0.021. At α = 0.05, what conclusion is justified?",
+      "opener": "The bus survey tests for an increase above 40%. Under valid sampling, z ≈ 2.04 gives a right-tail p-value ≈ 0.021. At α = 0.05, what conclusion is justified?",
       "check": "Suppose the same bus figures came from recruiting only at a bus stop. How would that affect the conclusion about all students?"
     }
   },
   "meaning": {
-    "opener": "A test gives p = 0.03. Maya says, “There’s only a 3% chance the null hypothesis is true.” Do you agree? Explain what the 3% measures.",
+    "opener": "A test gives a p-value of 0.03. Maya says, “There’s only a 3% chance the null hypothesis is true.” Do you agree? Explain what the 3% measures.",
     "core": {
       "goal": "Condition on the null and test assumptions. Explain that 3% describes results at least as extreme in the specified test, rather than the probability the null is true.",
-      "reading": "“p = 0.03 means H₀ has a 3% chance of being true.”",
+      "reading": "“p-value = 0.03 means H₀ has a 3% chance of being true.”",
       "teaching": "Start by supposing the null model is true. The 3% counts how often results this extreme or more extreme would occur under that model.",
-      "check": "A different test gives p = 0.08. In 1,000 repetitions under its null model, what would you expect to see roughly 80 times?"
+      "check": "A different test gives a p-value of 0.08. In 1,000 repetitions under its null model, what would you expect to see roughly 80 times?"
     },
     "stretch": {
       "goal": "Separate statistical evidence from practical importance. Relate a small p-value for a small effect to sample size or uncertainty.",
       "reading": "Same change, different evidence",
       "teaching": "An effect estimate tells you how large the change is. A p-value depends on its size relative to sampling variability. A large study can detect a very small difference.",
-      "opener": "Now suppose 100,000 students were surveyed. Could p = 0.03 go with a difference too small to matter to the school? Explain.",
+      "opener": "Now suppose 100,000 students were surveyed. Could a p-value of 0.03 go with a difference too small to matter to the school? Explain.",
       "check": "Two surveys both find a rise from 50% to 52%. The larger survey gives a much smaller p-value. What changed about the evidence, and what stayed the same about the effect?"
     }
   }

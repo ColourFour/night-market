@@ -14,6 +14,16 @@ const normalize=s=>s.normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim();
 const validID=s=>typeof s==='string'&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(s);
 export const hasGuide=id=>typeof id==='string'&&Object.hasOwn(guides,id);
 
+// Render tutor-owned text from older conversations using the lesson's current symbols.
+export function currentDialogue(state){
+  if(!state?.turns?.length)return state;
+  const notation=text=>typeof text==='string'?text
+    .replace(/(\b(?:test gives|test yields|study reports|team sees)) p = (?=[0-9.])/gi,'$1 a p-value of ')
+    .replace(/\u03c0/g,'p'):text;
+  return {...state,question:notation(state.question),memory:notation(state.memory),
+    turns:state.turns.map(t=>({...t,question:notation(t.question),feedback:notation(t.feedback),teaching:notation(t.teaching)}))};
+}
+
 export async function advanceDialogue(lesson,prior,answer,generate){
   const guide=guides[lesson];
   const stage=prior.stage||'core';
@@ -69,12 +79,12 @@ export async function submitDialogue(data,student,db,generate){
   const answer=clean(data.answer,1600);
   if(!answer)throw new TutorError(400,'Write an answer of up to 1,600 characters.');
   const claim=await db('rpc/evidence_lab_claim_turn','POST',{p_student:student,p_lesson:data.lesson,p_revision:data.revision,p_request:data.requestId});
-  if(claim.status==='cached')return {revision:claim.revision,state:claim.state};
+  if(claim.status==='cached')return {revision:claim.revision,state:currentDialogue(claim.state)};
   if(claim.status==='busy')throw new TutorError(409,'A reply is already being prepared for this lesson. Wait a moment, then refresh the conversation.');
   if(claim.status!=='claimed')throw new TutorError(409,'This conversation has changed. Refresh it before answering.');
   const path='evidence_lab_dialogues?student=eq.'+student+'&lesson=eq.'+data.lesson+'&claim_id=eq.'+claim.token+'&revision=eq.'+data.revision;
   try{
-    const state=await advanceDialogue(data.lesson,claim.state,answer,generate);
+    const state=await advanceDialogue(data.lesson,currentDialogue(claim.state),answer,generate);
     const [row]=await db(path+'&select=revision,state','PATCH',{state,revision:data.revision+1,
       claim_id:null,lease_until:null,last_request:data.requestId},'return=representation');
     if(!row)throw new TutorError(409,'The conversation changed while you were answering. Refresh to see it.');
