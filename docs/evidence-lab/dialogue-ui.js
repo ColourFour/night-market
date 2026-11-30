@@ -39,6 +39,9 @@ function mountLessonDialogue(section, guide, api, signedIn) {
   header.append(title, stageLabel);
   const history = node('details', 'guided-history');
   const feedback = node('div', 'guided-feedback');
+  feedback.tabIndex = -1;
+  feedback.setAttribute('role','group');
+  feedback.setAttribute('aria-label','Feedback on your answer');
   const question = node('p', 'guided-question');
   question.id = 'prompt-' + lesson;
   question.tabIndex = -1;
@@ -87,7 +90,16 @@ function mountLessonDialogue(section, guide, api, signedIn) {
     const last = turns.at(-1);
     feedback.hidden = !last;
     if(last){
-      feedback.append(node('p','',last.feedback));
+      // Older saved turns contain prose only. Never assign them a retrospective verdict.
+      const stop = last.verdict ? last.feedback.indexOf('. ') : -1;
+      if(stop>0){
+        feedback.className='guided-feedback guided-'+last.verdict;
+        feedback.append(node('strong','guided-verdict',last.feedback.slice(0,stop+1)),
+          node('p','',last.feedback.slice(stop+2)));
+      }else{
+        feedback.className='guided-feedback';
+        feedback.append(node('p','',last.feedback));
+      }
       if(last.teaching)feedback.append(node('p','guided-teaching',last.teaching));
       if(last.reading && destinations[last.reading])
         feedback.append(link('Reread “'+guide[last.reading]+'”',destinations[last.reading]));
@@ -110,7 +122,7 @@ function mountLessonDialogue(section, guide, api, signedIn) {
     try {
       thread=await api.post('discuss',request);
       api.dialogues[lesson]=thread;request=null;input.value='';status.textContent='Reply saved.';
-      paint();question.focus({preventScroll:true});
+      paint();feedback.focus();
     } catch(err) {
       needsRefresh=err.status===409;
       status.textContent=err.message||'Your answer is still here. Try again.';

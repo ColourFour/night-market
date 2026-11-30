@@ -6,7 +6,9 @@ function reply(assessment,quote='',probe='What outcomes count under the null?'){
   return async(name,schema,instructions,src)=>{
     calls++;assert.equal(name,'guided_lesson_turn');assert.ok(src.passage.passage);
     assert.ok(src.currentQuestion);assert.ok(src.studentAnswer);
-    return {assessment,quote,feedback:'Think about which model defines the repetitions.',probe,memory:'Checking conditioning.'};
+    const verdict={secure:'correct',partial:'partly_correct',gap:'incorrect',core_gap:'incorrect',stuck:'no_answer'}[assessment];
+    assert(schema.required.includes('verdict'));
+    return {assessment,verdict,quote,feedback:'Think about which model defines the repetitions.',probe,memory:'Checking conditioning.'};
   };
 }
 let state={};
@@ -30,6 +32,33 @@ state={};await turn('yes','secure','yes');assert.equal(state.stage,'core');
 state={};await turn('I reject at five percent.','secure','under a true null');assert.equal(state.stage,'core');
 for(let i=0;i<9;i++)await turn('Can you explain?','stuck','','Which results would count in a repeated run?');
 assert.equal(state.turns.length,6);assert.equal(state.stage,'core');
+
+// Mark the immediate reply independently from mastery of the broader lesson goal.
+const nextProbe='Which outcomes would you count in those repetitions?';
+async function assess(answer, assessment, verdict, feedback, prior={}, quote=answer) {
+  return advanceDialogue('meaning',prior,answer,async()=>({assessment,verdict,feedback,probe:nextProbe,quote,memory:''}));
+}
+const mixedReason='You correctly compared 0.03 with 0.05. That tells you which decision to make, but leaves open what the 3% counts.';
+const mixed=await assess('No, because 0.03 is below 0.05.','secure','partly_correct',mixedReason);
+assert.equal(mixed.stage,'core');
+assert.equal(mixed.turns[0].feedback,'Partly correct. '+mixedReason);
+assert.equal(mixed.question,nextProbe);
+const wrong=await assess('There is a 3% chance the null is true.','secure','incorrect','The probability describes results under the null model. You applied it to the model itself.');
+assert.equal(wrong.stage,'core');
+assert.match(wrong.turns[0].feedback,/^Incorrect\./);
+const narrow=await assess('The null model.','partial','correct','The null model supplies the baseline for the repetitions.',{question:'Which model supplies the baseline?'});
+assert.equal(narrow.stage,'core');
+assert.match(narrow.turns[0].feedback,/^Correct\. The null model/);
+const complete=await assess('Assuming the null, 3% of repetitions give a statistic this extreme or more.','secure','correct','You specified both the model and which statistics count.');
+assert.equal(complete.stage,'stretch');
+assert.match(complete.turns[0].feedback,/^Correct\. You specified/);
+const stuck=await assess('I don’t know','secure','incorrect','The wrong event was counted.');
+assert.equal(stuck.turns[0].verdict,'no_answer');
+assert.ok(stuck.turns[0].teaching);
+assert.match(stuck.turns[0].feedback,/^More reasoning needed\./);
+const tentative=await assess('I don’t know, but I think we assume the coin is fair.','partial','correct','Fair tosses match the assumption in the question.',{question:'What should the simulation assume?'});
+assert.equal(tentative.turns[0].verdict,'correct');
+await assert.rejects(assess('A guess','gap','pass','Some prose.'),e=>e.status===502);
 
 const id=crypto.randomUUID(),user=crypto.randomUUID();let cached=null,locked=false,issued=0;
 const db=async(path,method,body)=>{
