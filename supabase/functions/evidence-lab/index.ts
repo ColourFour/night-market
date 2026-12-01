@@ -1,3 +1,4 @@
+import {guardedTutor,TutorPause} from './conduct.js';
 import {currentDialogue,hasGuide,submitDialogue} from './dialogue.js';
 import {createTutor} from './tutor.js';
 import {cost,createProvider,TutorError} from './provider.js';
@@ -16,7 +17,7 @@ async function read(req:Request){
   try{const obj=JSON.parse(new TextDecoder().decode(content));if(obj&&typeof obj==='object'&&!Array.isArray(obj))return obj;}catch{}
   throw new Problem(400,'Invalid request.');
 }
-// Privileged calls are confined to trial accounting and generated items. Profile reads/writes use the caller's JWT.
+// Profile reads/writes use the caller's JWT. Tutor accounting and conduct controls are server-only.
 const key=Deno.env.get('EVIDENCE_LAB_DEEPSEEK_API_KEY')?.trim();
 const serverKey=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
 async function tutorDB(path:string,method='GET',body?:unknown,prefer?:string){
@@ -57,9 +58,12 @@ Deno.serve(async req=>{
    await api(path+'?on_conflict=user_id','POST',{user_id:user.id},'resolution=ignore-duplicates,return=minimal');
    const [p]=await api(path+'?select=version,state&user_id=eq.'+user.id);
    if(!p)throw new Problem(503,'Profile could not be loaded.');
-   const [trial,threads]=await Promise.all([policy().catch(()=>({live:false})),
-     api('/rest/v1/evidence_lab_dialogues?select=lesson,revision,state&student=eq.'+user.id+'&revision=gt.0')]);
-   return json(200,{member,progress:p,policy:trial,dialogues:Object.fromEntries(threads.map((t:any)=>[t.lesson,{revision:t.revision,state:currentDialogue(t.state)}]))});
+   const [trial,threads,access]=await Promise.all([policy().catch(()=>({live:false})),
+     api('/rest/v1/evidence_lab_dialogues?select=lesson,revision,state&student=eq.'+user.id+'&revision=gt.0'),
+     tutorDB('evidence_lab_tutor_access?select=paused_until&student=eq.'+user.id)]);
+   const until=access[0]?.paused_until;
+   const pause=until && Date.parse(until)>Date.now()?new TutorPause(until):null;
+   return json(200,{member,progress:p,policy:trial,pauseSeconds:pause?.seconds||0,dialogues:Object.fromEntries(threads.map((t:any)=>[t.lesson,{revision:t.revision,state:currentDialogue(t.state)}]))});
   }
   if(action==='save'){
    const d=await read(req);
@@ -75,23 +79,24 @@ Deno.serve(async req=>{
     const [row]=await api('/rest/v1/evidence_lab_dialogues?select=revision,state&student=eq.'+user.id+'&lesson=eq.'+data.lesson);
     return json(200,row?{revision:row.revision,state:currentDialogue(row.state)}:{revision:0,state:{}});
   }
-  if(action==='discuss'){
-    if(!key)return json(503,{error:'Live tutoring is unavailable. You can use the lesson reading and saved practice.'});
-    return json(200,await submitDialogue(await read(req),user.id,tutorDB,createProvider(key,tutorDB,user.id)));
-  }
-  if(action==='quiz'||action==='coach'){
-    if(!key)return json(503,{error:'The class tutor is waiting for its provider key. Saved practice is ready.'});
+  if(action==='discuss'||action==='quiz'||action==='coach'){
+    if(!key)return json(503,{error:'Live tutoring is unavailable. You can use the reading and saved questions.'});
     const data=await read(req);
-    const tutor=createTutor(createProvider(key,tutorDB,user.id),
-      async (items:Array<{id:string}>)=>{await tutorDB('evidence_lab_questions','POST',items.map(item=>({id:item.id,student:user.id,item})));},
-      async (id:string)=>{
-        if(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id))return undefined;
-        const [row]=await tutorDB('evidence_lab_questions?select=item&id=eq.'+id+'&student=eq.'+user.id);
-        return row?.item;
-      });
-    const result=action==='quiz'?{questions:await tutor.makeQuiz(data)}:await tutor.coach(data);
+    const result=await guardedTutor({student:user.id,action,data,db:tutorDB,generate:createProvider(key,tutorDB,user.id)},async (generate:any)=>{
+      if(action==='discuss')return submitDialogue(data,user.id,tutorDB,generate);
+      const tutor=createTutor(generate,
+        async (items:Array<{id:string}>)=>{await tutorDB('evidence_lab_questions','POST',items.map(item=>({id:item.id,student:user.id,item})));},
+        async (id:string)=>{
+          if(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id))return undefined;
+          const [row]=await tutorDB('evidence_lab_questions?select=item&id=eq.'+id+'&student=eq.'+user.id);
+          return row?.item;
+        });
+      return action==='quiz'?{questions:await tutor.makeQuiz(data)}:tutor.coach(data);
+    });
     return json(200,result);
   }
   return json(404,{error:'Unknown action.'});
- }catch(e){return json(e instanceof Problem||e instanceof TutorError?e.status:503,{error:e instanceof Problem||e instanceof TutorError?e.message:'The class service is temporarily unavailable.'});}
+ }catch(e){
+   if(e instanceof TutorPause)return json(429,{error:e.message,code:'tutor_pause',retryAfterSeconds:e.seconds});
+   return json(e instanceof Problem||e instanceof TutorError?e.status:503,{error:e instanceof Problem||e instanceof TutorError?e.message:'The class service is temporarily unavailable.'});}
 });

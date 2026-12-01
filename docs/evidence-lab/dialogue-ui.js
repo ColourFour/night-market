@@ -1,3 +1,26 @@
+function createTutorPause(onChange) {
+  const listeners = new Set();
+  let until = 0, timer;
+  function notify() {
+    onChange(until);
+    listeners.forEach(fn => fn());
+  }
+  function schedule() {
+    const remaining = until - Date.now();
+    if (remaining > 0) timer = setTimeout(schedule, Math.min(remaining, 2147483647));
+    else { until = 0; notify(); }
+  }
+  return {
+    get active() { return until > Date.now(); },
+    listen(fn) { listeners.add(fn); },
+    set(seconds) {
+      clearTimeout(timer);
+      until = Number.isFinite(seconds) && seconds > 0 ? Date.now() + seconds * 1000 : 0;
+      if (until) schedule();
+      notify();
+    }
+  };
+}
 /* Each lesson opens with the same authored question. Supabase owns the saved conversation. */
 function mountLessonDialogue(section, guide, api, signedIn) {
   const lesson = section.id;
@@ -68,10 +91,14 @@ function mountLessonDialogue(section, guide, api, signedIn) {
 
   function controls(){
     input.disabled = pending || !signedIn || !api.live;
-    send.disabled = input.disabled || needsRefresh || !input.value.trim();
+    send.disabled = input.disabled || !!api.pause?.active || needsRefresh || !input.value.trim();
     refresh.hidden = !needsRefresh;
     refresh.disabled = pending;
   }
+  api.pause?.listen(()=>{
+    if(!api.pause.active && status.dataset?.paused==='yes'){status.textContent='You can ask a lesson question again.';delete status.dataset.paused;}
+    controls();
+  });
   function paint(){
     const s = thread.state || {};
     const done = s.stage==='done';
@@ -115,7 +142,7 @@ function mountLessonDialogue(section, guide, api, signedIn) {
   form.addEventListener('submit',async e=>{
     e.preventDefault();
     const answer=input.value.trim();
-    if(!answer || pending || needsRefresh || !signedIn || !api.live || thread.state?.stage==='done')return;
+    if(!answer || pending || api.pause?.active || needsRefresh || !signedIn || !api.live || thread.state?.stage==='done')return;
     if(!request || request.answer!==answer || request.revision!==thread.revision)
       request={lesson,answer,revision:thread.revision,requestId:crypto.randomUUID()};
     pending=true;controls();status.textContent='Reading your reasoning…';
@@ -125,6 +152,7 @@ function mountLessonDialogue(section, guide, api, signedIn) {
       paint();feedback.focus();
     } catch(err) {
       needsRefresh=err.status===409;
+      if(err.code==='tutor_pause')status.dataset.paused='yes';
       status.textContent=err.message||'Your answer is still here. Try again.';
     } finally {pending=false;controls();}
   });
