@@ -73,6 +73,8 @@ import {round,score,text,ranks,roles,names,isScale,notices,buzz,cases} from './q
   };
   const endpoint=new URL('scroll-study',API_BASE).href;
   const practiceOnly=new URLSearchParams(location.search).get('practice')==='1';
+  const shareURL=new URL('./',location.href);
+  if(practiceOnly)shareURL.searchParams.set('practice','1');
   const draftKey='rotcheck-v1'+(practiceOnly?'-practice':'');
   const getDraft=()=>{try{return JSON.parse(sessionStorage.getItem(draftKey));}catch{return null;}};
   let language=getDraft()?.data?.language==='zh'?'zh':'en', data, order=[], reading=false, uploading=false, sync='', practice=false;
@@ -89,6 +91,7 @@ import {round,score,text,ranks,roles,names,isScale,notices,buzz,cases} from './q
     for(const [id,str] of Object.entries(labels))$(id).textContent=t(str);
     document.querySelector('.eyebrow').textContent=t('Your brain rot score|你的刷屏指数');
     $('helpBtn').setAttribute('aria-label',t(labels.helpLabel));
+    if(practiceOnly){$('lab').textContent=t('05 · Practice only · No submissions|05 · 仅练习 · 不提交');$('lab').removeAttribute('href');}
     $('resume').hidden=!getDraft();
   };
   function checkpoint() {
@@ -138,7 +141,7 @@ import {round,score,text,ranks,roles,names,isScale,notices,buzz,cases} from './q
     const g=node('label',t('Group · optional|组别 · 可选'));
     roles.forEach((label,i)=>group.append(new Option(t(label),['unspecified','student','teacher','other'][i])));
     g.append(group);
-    const note=node('small',t('Joining sends your nickname or code, group, test version, language, answers and scores to the teacher when you finish. Entries are time-stamped. Only the teacher dashboard shows submissions. Join once per version. Practice sends nothing.|参加后，完成时会向老师提交昵称或代号、组别、版本、语言、答案和成绩，并记录提交时间。仅教师后台显示答卷。每个版本请只参加一次。练习不提交。'));
+    const note=node('small',t('Joining saves your code, optional group, version, language, answers, scores and submission time in Supabase in Singapore for the teacher to review. Entries have no automatic expiry. Ask the teacher to remove yours using your code. Join once per version. Practice submits nothing.|参加后，代号、可选组别、版本、语言、答案、成绩和提交时间将保存至新加坡的 Supabase，供老师查看。记录不会自动过期，可凭代号请老师删除。每个版本请只参加一次。练习不提交。'));
     const begin=local=>start(mode,local,nickname.value.trim()||'RC-'+crypto.randomUUID().slice(0,8).toUpperCase(),group.value);
     if(practiceOnly){begin(true);return;}
     $('content').replaceChildren(intro,l,g,note);
@@ -238,7 +241,7 @@ import {round,score,text,ranks,roles,names,isScale,notices,buzz,cases} from './q
   function finish(){
     finished=score(items,picks);show('results');sync=practice?'local':'saving';renderResult();
     $('score').focus({preventScroll:true});chirp([523,659,784,1047,784,1047]);
-    if(practice)clear();else submit();
+    if(practice||practiceOnly)clear();else submit();
   }
   function displaySync(){
     $('again').disabled=uploading||sync==='retry';$('restart').disabled=uploading;
@@ -252,7 +255,7 @@ import {round,score,text,ranks,roles,names,isScale,notices,buzz,cases} from './q
     }
   }
   async function submit(){
-    if(uploading)return;
+    if(uploading||practiceOnly||practice)return;
     uploading=true;sync='saving';displaySync();
     try{
       const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},referrerPolicy:'no-referrer',body:JSON.stringify({...data,answers:picks}),signal:AbortSignal.timeout(20000)});
@@ -293,7 +296,7 @@ import {round,score,text,ranks,roles,names,isScale,notices,buzz,cases} from './q
   };
   $('copy').onclick=async()=>{
     const f=finished;
-    const str='Brain Rot Test · '+f.value+'/100 · '+f.rank+'\n'+t(names.meme)+' '+f.hits+'/6 · '+t(names.habit)+' '+f.habits+'/18\n'+new URL('./',location.href).href;
+    const str='Brain Rot Test · '+f.value+'/100 · '+f.rank+'\n'+t(names.meme)+' '+f.hits+'/6 · '+t(names.habit)+' '+f.habits+'/18\n'+(practice?new URL('?practice=1',shareURL).href:shareURL.href);
     try{await navigator.clipboard.writeText(str);toast(t('Score copied!|已复制！'));}
     catch{const area=node('textarea');area.readOnly=true;area.value=str;$('content').replaceChildren(area);open(t('Copy score|复制成绩'));area.focus();area.select();}
   };
