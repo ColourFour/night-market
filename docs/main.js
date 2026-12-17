@@ -1,2 +1,2 @@
 if(new URLSearchParams(location.search).get('solo')==='1')await import('./frontier-solo.js?v=solo1');
-else await import('./pairs.js?v=finals1');
+else await import('./pairs.js?v=study1');

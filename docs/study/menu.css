@@ -1,0 +1,10 @@
+.game-card.game-study,.study-direct{background:linear-gradient(100deg,#111939 1%,#172663e6 55%,#3148ce36),url('./brain.webp') right 6% center/auto 94% no-repeat,radial-gradient(#607bfc 1px,transparent 1px) 0 0/7px 7px,#2b40ce;border-color:#8b9ffb;grid-column:1/-1;min-height:290px}
+.game-card.game-study h2{color:#fff9e8;font-weight:600}
+.game-card.game-study .game-number,.game-card.game-study strong,.study-direct b{color:#ccff45}
+.game-card.game-study p{max-width:62%;color:#e8ecff}
+.study-direct{display:flex;flex-direction:column;justify-content:center;text-decoration:none;border-radius:17px;padding:18px 26px;min-height:130px;border:1px solid #7b8cf0;color:white;margin:20px 0}
+.study-direct strong{font:normal 1.7rem Georgia,serif}
+.study-direct b,.study-direct span{font-size:.92rem}
+.study-direct span{color:#e8ecff;margin-top:3px}
+.study-direct:hover{border-color:#ccff45}
+@media(max-width:720px){.game-card.game-study,.study-direct{background-size:cover,110px,7px 7px,auto;background-position:center,right 14px top 12px,0 0,center}.game-card.game-study h2{max-width:70%;font-size:1.7rem}.game-card.game-study p{max-width:100%;margin:6px 0 20px}.study-direct{padding:18px;padding-right:95px;background-size:cover,77px,7px 7px,auto}.study-direct strong{font-size:1.35rem}}

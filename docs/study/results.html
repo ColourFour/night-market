@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Scroll Study results · Strategy Lab</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="results.css">
+<script type="module" src="results.js"></script>
+</head>
+<body>
+<header>
+<a class="brand" href="../#teacher"><span class="lantern">Ⅱ</span><span>STRATEGY LAB<small>Teacher dashboard</small></span></a>
+<div class="actions"><a class="button secondary" href="./" target="_blank" rel="noopener noreferrer">Open test</a><button id="lock" hidden>Lock results</button></div>
+</header>
+<main>
+<div class="eyebrow">05 · Statistics / Teacher only</div>
+<h1>The Scroll Study</h1>
+<p class="muted" id="status" role="status">Checking teacher access…</p>
+<form id="login" class="panel narrow" hidden>
+<h2>Teacher access</h2><p>Use your existing Night Market teacher key or open activity 05 from your private teacher dashboard.</p>
+<label>Teacher key<input type="password" autocomplete="off" name="key" required maxlength="80"></label>
+<button>Review results</button>
+</form>
+<div id="report" hidden>
+<section class="filters panel" aria-label="Filter submissions">
+<label>Group<select id="group"><option value="">All groups</option><option value="student">Students</option><option value="teacher">Teachers</option><option value="other">Other</option><option value="unspecified">Unspecified</option></select></label>
+<label>Test<select id="mode"><option value="">Both lengths</option><option value="quick">2 minutes</option><option value="deep">20 minutes</option></select></label>
+<label>Language<select id="language"><option value="">Both languages</option><option value="en">English</option><option value="zh">中文</option></select></label>
+<label>Nickname or code<input type="search" id="query" placeholder="Search" autocomplete="off"></label>
+<button id="refresh" class="secondary">Refresh</button><button id="export">Export CSV</button>
+</section>
+<div class="numbers" id="overview"></div>
+<div class="plots">
+<section class="panel"><h2>More scrolling, more memes?</h2>
+<p id="correlation"></p><div id="scatter"></div>
+<small>Each circle counts submissions at the same pair of scores. The correlation uses the two components, without the combined joke score.</small></section>
+<section class="panel"><h2>Recall with distractions</h2><p id="difference"></p><div id="recall"></div>
+<small>Each deep test uses both conditions. The story and order vary. These short tasks give a sample of recall in this activity.</small></section>
+</div>
+<section class="panel"><h2>Group comparison</h2><div class="table-wrap"><table><thead><tr><th>Group</th><th>Entries</th><th>Mean score</th><th>Habits /18</th><th>Memes /6</th><th>Deep entries</th><th>Evidence /20</th></tr></thead><tbody id="groups"></tbody></table></div>
+<small>Group labels are optional and self-reported. Repeat entries are possible. These volunteers may differ from the wider school population.</small></section>
+<section class="panel"><h2>Individual results</h2><p class="muted">Newest first, Beijing time. Select a name to see the complete response. CSV includes all filtered entries.</p>
+<div class="table-wrap"><table><thead><tr><th>Nickname</th><th>Group</th><th>Submitted</th><th>Test</th><th>Score</th><th>Habits</th><th>Memes</th><th>Recall</th><th>Evidence</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p id="empty">No matching submissions yet.</p></section>
+</div>
+<dialog id="person" aria-labelledby="who"><form method="dialog"><h2 id="who"></h2><button>Close</button></form><div id="answers"></div></dialog>
+</main></body></html>
