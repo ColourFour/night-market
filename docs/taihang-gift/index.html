@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>太行新年礼遇计划 · Taihang Gift Exchange 2027</title>
+  <link rel="icon" type="image/png" href="taihang-crest.png">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#top">
+      <img class="brand-crest" src="taihang-crest.png" alt="Taihang House Wolf Crest">
+      <span class="brand-text">
+        <span class="brand-en">TAIHANG</span>
+        <span class="brand-zh">太行学院 · 2027</span>
+      </span>
+    </a>
+    <div class="topbar-right">
+      <span class="deadline-chip" id="statusChip">
+        <span class="pulse-dot" id="statusDot"></span>
+        <span id="statusText">报名开放 · 截止 12月30日 周三</span>
+      </span>
+      <a class="admin-link" href="admin.html">管理者入口 Admin →</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-watermark" aria-hidden="true">2027</div>
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow">
+            <span class="eyebrow-spark" aria-hidden="true">✦</span>
+            <span>NEW YEAR GALA · 限时报名</span>
+          </div>
+          <h1 class="hero-title">
+            太行新年
+            <span class="hero-title-accent">礼遇计划</span>
+          </h1>
+          <p class="hero-subtitle-en">Taihang House Gift Exchange · 2026–2027</p>
+          <p class="hero-desc">
+            报上大名，加入太行学院新年 Gala 现场礼物交换。准备一份 <strong>30–50 元</strong> 的走心好礼，送出一份惊喜，也收获一份属于 2027 的冬日好运。
+          </p>
+          <p class="hero-desc-en">
+            Sign up for the Taihang House New Year's Gala Gift Exchange. Bring one wrapped gift (¥30–¥50 RMB), give a surprise, and receive one in return.
+          </p>
+
+          <div class="countdown-bar" aria-label="Registration countdown">
+            <span class="countdown-label">截止倒计时<br>CLOSES WED DEC 30</span>
+            <div class="countdown-units" id="countdown">
+              <div class="cd-unit"><span class="cd-num" id="cdDays">--</span><span class="cd-tag">Days</span></div>
+              <div class="cd-unit"><span class="cd-num" id="cdHours">--</span><span class="cd-tag">Hrs</span></div>
+              <div class="cd-unit"><span class="cd-num" id="cdMins">--</span><span class="cd-tag">Min</span></div>
+              <div class="cd-unit"><span class="cd-num" id="cdSecs">--</span><span class="cd-tag">Sec</span></div>
+            </div>
+          </div>
+
+          <div class="hero-actions">
+            <a class="cta-btn" href="#signup">
+              <span>立即报名参加 / Sign Up Now</span>
+              <span class="cta-arrow" aria-hidden="true">↓</span>
+            </a>
+          </div>
+
+          <div class="hero-stats">
+            <span class="stat-item"><span class="stat-icon">🎁</span> 预算 ¥30–¥50 RMB</span>
+            <span class="stat-item"><span class="stat-icon">🗓️</span> 截止 12月30日（周三）23:59</span>
+            <span class="stat-item" id="packCountWrap"><span class="stat-icon">🐺</span> <span id="packCountText">太行狼群集结中</span></span>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <div class="wolf-arch-stage" id="wolfStage">
+            <div class="wolf-arch-glow" aria-hidden="true"></div>
+            <div class="wolf-arch-frame">
+              <div class="wolf-arch-inner">
+                <img class="wolf-hero-img" src="taihang-wolf-hero.webp" alt="Taihang House Wolf holding a wrapped New Year gift">
+                <div class="holo-glare" id="wolfGlare" aria-hidden="true"></div>
+              </div>
+            </div>
+            <div class="seal-tag" aria-hidden="true">太行有礼</div>
+            <div class="ambassador-card">
+              <div class="ambassador-zh">太行礼官 · 狼群特派员</div>
+              <div class="ambassador-en">Gift Ambassador · Taihang 2027</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="mountain-divider" aria-hidden="true">
+      <svg viewBox="0 0 1440 80" preserveAspectRatio="none">
+        <path d="M0,78 L180,26 L340,60 L540,14 L760,54 L980,10 L1190,48 L1340,22 L1440,44 L1440,80 L0,80 Z" fill="#0c1d3a" opacity="0.55"/>
+        <path d="M0,80 L130,44 L300,68 L490,28 L690,64 L920,22 L1140,58 L1310,34 L1440,56 L1440,80 Z" fill="#050d1c"/>
+      </svg>
+    </div>
+
+    <section class="signup-section" id="signup">
+      <div class="aurora-layer" aria-hidden="true">
+        <div class="aurora-ribbon aurora-1"></div>
+        <div class="aurora-ribbon aurora-2"></div>
+        <div class="aurora-ribbon aurora-3"></div>
+      </div>
+
+      <div class="signup-container">
+        <aside class="sticky-rail">
+          <div class="rail-eyebrow">三步入列 · THREE QUICK STEPS</div>
+          <h2 class="rail-heading">狼群已就位，<br>带上一份心意赴约。</h2>
+          <p class="rail-sub">
+            The pack is gathering. Fill in your name, pick your grade, confirm the ¥30–¥50 rule, and lock in your spot before next Wednesday night.
+          </p>
+
+          <div class="progress-box" aria-label="Form completion progress">
+            <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+            <span class="progress-count" id="progressText">0 / 3</span>
+          </div>
+
+          <div class="rules-card">
+            <h3 class="rules-title">交换规则 · EXCHANGE RULES</h3>
+            <ul class="rules-list">
+              <li>
+                <span class="rule-badge">¥</span>
+                <span><strong>预算 30–50 元人民币</strong>（¥30–¥50 RMB）— 实用、有趣、包装精美即可。</span>
+              </li>
+              <li>
+                <span class="rule-badge">🎁</span>
+                <span><strong>一对一交换</strong> — 送出一份礼物，在新年 Gala 现场收获一份来自太行伙伴的神秘礼物。</span>
+              </li>
+              <li>
+                <span class="rule-badge">⏰</span>
+                <span><strong>截止时间：下周三（12月30日）23:59</strong> — 截止后将公布礼物交换配对顺序。</span>
+              </li>
+            </ul>
+          </div>
+        </aside>
+
+        <div class="form-column">
+          <form id="signupForm" class="form-stack" novalidate>
+            <!-- STEP 01: NAME -->
+            <div class="step-block">
+              <div class="step-head">
+                <div>
+                  <div class="step-label-group">
+                    <span class="step-num">01</span>
+                    <h3 class="step-title">请报上大名</h3>
+                  </div>
+                  <p class="step-en">Your name (as used at Taihang House)</p>
+                </div>
+                <span class="step-hint">太行登记用 · Required</span>
+              </div>
+              <div class="name-input-wrap">
+                <input
+                  class="name-input"
+                  id="studentName"
+                  name="student_name"
+                  type="text"
+                  maxlength="40"
+                  required
+                  autocomplete="name"
+                  placeholder="写下你的名字 / Your name"
+                >
+                <span class="input-sweep" aria-hidden="true"></span>
+              </div>
+            </div>
+
+            <!-- STEP 02: GRADE -->
+            <div class="step-block">
+              <div class="step-head">
+                <div>
+                  <div class="step-label-group">
+                    <span class="step-num">02</span>
+                    <h3 class="step-title">你所在的年级？</h3>
+                  </div>
+                  <p class="step-en">Which grade are you in?</p>
+                </div>
+                <span class="step-hint">单选 · Select one</span>
+              </div>
+              <div class="grade-grid" role="radiogroup" aria-label="Grade">
+                <label class="grade-option">
+                  <input type="radio" name="grade" value="G10" required>
+                  <span class="grade-card">
+                    <span class="grade-armor">铜甲 · BRONZE</span>
+                    <span class="grade-zh">十年级</span>
+                    <span class="grade-en">Grade 10</span>
+                  </span>
+                </label>
+                <label class="grade-option">
+                  <input type="radio" name="grade" value="G11" required>
+                  <span class="grade-card">
+                    <span class="grade-armor">银甲 · SILVER</span>
+                    <span class="grade-zh">十一年级</span>
+                    <span class="grade-en">Grade 11</span>
+                  </span>
+                </label>
+                <label class="grade-option">
+                  <input type="radio" name="grade" value="G12" required>
+                  <span class="grade-card">
+                    <span class="grade-armor">金甲 · GOLD</span>
+                    <span class="grade-zh">十二年级</span>
+                    <span class="grade-en">Grade 12</span>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <!-- STEP 03: GIFT RULE PLEDGE -->
+            <div class="step-block">
+              <div class="step-head">
+                <div>
+                  <div class="step-label-group">
+                    <span class="step-num">03</span>
+                    <h3 class="step-title">确认礼物交换约定</h3>
+                  </div>
+                  <p class="step-en">Confirm the gift budget & participation pledge</p>
+                </div>
+                <span class="step-hint">必选 · Required</span>
+              </div>
+              <input class="pledge-input" type="checkbox" id="budgetConfirm" name="budget_confirmed" required>
+              <label class="pledge-label" for="budgetConfirm">
+                <span class="pledge-check" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><polyline points="4 12 10 18 20 6"></polyline></svg>
+                </span>
+                <span>
+                  <span class="pledge-title">确认参加！我会准备一份包装好的礼物 <span class="budget-pill">¥30–¥50 RMB</span></span>
+                  <span class="pledge-sub">Yes, count me in! I will bring one wrapped gift worth 30–50 RMB to the New Year's Gala exchange.</span>
+                </span>
+              </label>
+            </div>
+
+            <!-- STEP 04: OPTIONAL GIFT HINT -->
+            <div class="step-block">
+              <div class="step-head">
+                <div>
+                  <div class="step-label-group">
+                    <span class="step-num">04</span>
+                    <h3 class="step-title">礼物小提示（选填）</h3>
+                  </div>
+                  <p class="step-en">Optional hint, preference, or allergy note</p>
+                </div>
+                <span class="step-hint">选填 · Optional</span>
+              </div>
+              <input
+                class="note-input"
+                id="giftNote"
+                name="gift_note"
+                type="text"
+                maxlength="120"
+                placeholder="例如：不吃花生 / 喜欢实用文具或盲盒 · e.g., No nuts / loves stationery or snacks"
+              >
+              <div class="note-meta">
+                <span>仅管理员可见，不对外公开 · Visible to house organizers only</span>
+                <span id="noteCount">0 / 120</span>
+              </div>
+            </div>
+
+            <!-- SUBMIT CARD -->
+            <div class="submit-card">
+              <div class="privacy-note">
+                <span aria-hidden="true">🛡️</span>
+                <span>仅用于本次太行学院新年礼物交换报名；不收集手机号、证件号或完整生日。<br>For Taihang House Gift Exchange only. No phone number, ID, or birthday requested.</span>
+              </div>
+              <button class="submit-btn" id="submitBtn" type="submit">
+                <span id="submitBtnText">确认报名，领取太行礼契 / Lock In My Spot ✦</span>
+              </button>
+              <p class="submit-sub">报名成功后将立即生成你的专属太行电子礼契 · Instant Taihang Gift Pass on submit</p>
+            </div>
+
+            <div class="form-error" id="formError" hidden role="alert"></div>
+          </form>
+
+          <!-- HOLOGRAPHIC CONFIRMATION PASS -->
+          <div id="passStage" class="pass-stage" hidden>
+            <div class="pass-card-wrap" id="passWrap">
+              <div class="pass-card">
+                <div class="holo-glare" id="passGlare" aria-hidden="true"></div>
+                <div class="pass-top">
+                  <div class="pass-brand">
+                    <img src="taihang-crest.png" alt="Taihang Crest">
+                    <div>
+                      <div style="font-weight:800;letter-spacing:0.14em;font-size:0.86rem;color:#fff;">TAIHANG HOUSE</div>
+                      <div style="font-size:0.74rem;color:var(--ice-200);">2027 新年礼遇通行证 · GIFT PASS</div>
+                    </div>
+                  </div>
+                  <span class="pass-code" id="passCode">TH-2027-0000</span>
+                </div>
+                <div class="pass-body">
+                  <div class="pass-status">● 已成功入列 · REGISTERED FOR GIFT EXCHANGE</div>
+                  <h3 class="pass-name" id="passName">Student Name</h3>
+                  <div class="pass-meta-grid">
+                    <div class="pass-meta-cell">
+                      <div class="pass-meta-label">年级 · GRADE</div>
+                      <div class="pass-meta-val" id="passGrade">Grade 11</div>
+                    </div>
+                    <div class="pass-meta-cell">
+                      <div class="pass-meta-label">礼物预算 · BUDGET</div>
+                      <div class="pass-meta-val">¥30–¥50 RMB</div>
+                    </div>
+                    <div class="pass-meta-cell">
+                      <div class="pass-meta-label">截止 · DEADLINE</div>
+                      <div class="pass-meta-val">Dec 30 (Wed)</div>
+                    </div>
+                  </div>
+                  <div class="pass-note-box" id="passNoteBox" hidden></div>
+                  <div class="pass-demo-banner" id="passDemoBanner" hidden>
+                    ⚠️ 本地预览模式（Edge Function 尚未部署或离线）· Local Preview Mode — deploy Supabase function to record live sign-ups.
+                  </div>
+                  <div class="pass-actions">
+                    <button type="button" class="ghost-btn" id="registerAnotherBtn">+ 为另一位同学报名 / Register another student</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <img src="taihang-crest.png" alt="Taihang Crest">
+        <div>
+          <div class="footer-motto">太行同行，破雪向光。</div>
+          <div class="footer-sub">Together at Taihang, fearless into 2027 · 2027 新年 Gala 礼物交换报名</div>
+        </div>
+      </div>
+      <a class="admin-link" href="admin.html">学院管理后台 / Admin →</a>
+    </div>
+  </footer>
+
+  <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
+</body>
+</html>

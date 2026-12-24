@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Taihang Gift Exchange · Admin Roster</title>
+  <link rel="icon" type="image/png" href="taihang-crest.png">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { background: #050d1c; color: #f3f7ff; min-height: 100vh; }
+    .admin-main { max-width: 1120px; margin: 0 auto; padding: 2.5rem clamp(1.25rem, 4vw, 3rem) 4rem; }
+    .panel { background: rgba(14, 34, 68, 0.55); border: 1px solid rgba(158, 197, 254, 0.2); border-radius: 18px; padding: 1.5rem; margin-top: 1.25rem; }
+    .narrow { max-width: 460px; }
+    .panel h2 { margin: 0 0 0.6rem; font-size: 1.15rem; color: var(--gold-300); }
+    .muted { color: rgba(205, 226, 255, 0.7); font-size: 0.9rem; }
+    .field-row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; }
+    .field { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.82rem; color: var(--ice-200); }
+    .field input, .field select { padding: 0.65rem 0.85rem; border-radius: 10px; border: 1px solid rgba(158, 197, 254, 0.28); background: rgba(5, 13, 28, 0.7); color: #fff; font: inherit; }
+    .btn { padding: 0.68rem 1.15rem; border-radius: 10px; border: none; font: inherit; font-weight: 700; cursor: pointer; background: var(--gold-400); color: var(--navy-950); }
+    .btn.secondary { background: rgba(255, 255, 255, 0.1); color: #fff; border: 1px solid rgba(158, 197, 254, 0.25); }
+    .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.85rem; margin-top: 1.25rem; }
+    .kpi { padding: 1.1rem; border-radius: 14px; background: rgba(14, 34, 68, 0.65); border: 1px solid rgba(158, 197, 254, 0.18); }
+    .kpi-val { font-size: 1.9rem; font-weight: 900; color: var(--gold-300); font-family: var(--font-mono); }
+    .kpi-lbl { font-size: 0.78rem; color: var(--ice-200); margin-top: 0.2rem; }
+    .table-wrap { overflow-x: auto; margin-top: 1rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 0.75rem 0.8rem; border-bottom: 1px solid rgba(158, 197, 254, 0.14); }
+    th { color: var(--gold-300); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; }
+    .badge { display: inline-block; padding: 0.18rem 0.55rem; border-radius: 999px; font-size: 0.76rem; font-weight: 700; background: rgba(158, 197, 254, 0.16); color: var(--ice-200); }
+  </style>
+  <script type="module" src="admin.js"></script>
+</head>
+<body>
+  <header class="topbar" style="background:rgba(5,13,28,0.88);border-color:rgba(158,197,254,0.14);">
+    <a class="brand" href="./" style="color:#fff;">
+      <img class="brand-crest" src="taihang-crest.png" alt="Taihang Crest">
+      <span class="brand-text">
+        <span class="brand-en" style="color:#fff;">TAIHANG ADMIN</span>
+        <span class="brand-zh" style="color:var(--ice-200);">礼物交换名单管理</span>
+      </span>
+    </a>
+    <div class="topbar-right">
+      <a class="admin-link" style="color:var(--ice-200);" href="./">← Sign-Up Page</a>
+      <button class="btn secondary" id="lockBtn" hidden>Lock</button>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <div class="rail-eyebrow">TAIHANG HOUSE · TEACHER ONLY</div>
+    <h1 style="margin:0.5rem 0 0.4rem;font-size:clamp(1.8rem,4vw,2.6rem);">New Year's Gift Exchange Roster</h1>
+    <p class="muted" id="status" role="status">Enter your existing Night Market teacher key to view live sign-ups.</p>
+
+    <form id="loginForm" class="panel narrow">
+      <h2>Teacher Access</h2>
+      <p class="muted">Uses the exact same Night Market teacher key as your Strategy Lab / Scroll Study dashboard.</p>
+      <div class="field-row" style="margin-top:1rem;">
+        <label class="field" style="flex:1;">
+          Teacher Key
+          <input type="password" name="key" autocomplete="off" required maxlength="80" placeholder="48-char Night Market key">
+        </label>
+        <button class="btn" type="submit">Unlock Roster</button>
+      </div>
+    </form>
+
+    <div id="dashboard" hidden>
+      <div class="kpi-row" id="kpis"></div>
+
+      <section class="panel">
+        <div class="field-row">
+          <label class="field">
+            Grade
+            <select id="gradeFilter">
+              <option value="">All Grades</option>
+              <option value="G10">Grade 10</option>
+              <option value="G11">Grade 11</option>
+              <option value="G12">Grade 12</option>
+            </select>
+          </label>
+          <label class="field" style="flex:1;min-width:180px;">
+            Search Name / Note
+            <input type="search" id="searchInput" placeholder="Search…">
+          </label>
+          <button class="btn secondary" id="refreshBtn" type="button">Refresh</button>
+          <button class="btn" id="exportCsvBtn" type="button">Export Roster CSV</button>
+          <button class="btn secondary" id="generateLoopBtn" type="button">Shuffle Gift Loop ✦</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>#</th><th>Student Name</th><th>Grade</th><th>Gift Hint / Note</th><th>Signed Up (Beijing Time)</th></tr>
+            </thead>
+            <tbody id="rosterBody"></tbody>
+          </table>
+        </div>
+        <p class="muted" id="emptyMsg" hidden>No sign-ups match your filter yet.</p>
+      </section>
+
+      <section class="panel" id="loopPanel" hidden>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
+          <div>
+            <h2>Generated Gift Exchange Loop (Giver → Receiver)</h2>
+            <p class="muted" style="margin:0;">Every student gives 1 gift and receives 1 gift in a single closed cycle (no self-matches).</p>
+          </div>
+          <button class="btn" id="exportLoopCsvBtn" type="button">Export Loop CSV</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Step</th><th>Giver</th><th>→</th><th>Receiver</th><th>Receiver's Hint</th></tr></thead>
+            <tbody id="loopBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
