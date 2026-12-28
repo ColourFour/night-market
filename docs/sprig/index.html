@@ -1,0 +1,190 @@
+<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Sprig · 每天英语十分钟</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5fe;color:#1b254c;font:16px/1.6 system-ui,"PingFang SC",sans-serif}header,main,footer{width:min(960px,92%);margin:auto}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{padding:24px 0 28px}strong{font-size:26px;letter-spacing:-1px}strong:before{content:'✳';margin-right:9px;background:#5145cf;color:white;padding:2px 8px;border-radius:14px}button,input,select{font:inherit;border-radius:15px;color:inherit;padding:13px 17px;border:1px solid #dce0ed;background:white;max-width:100%}button{cursor:pointer;font-weight:600}button:hover{border-color:#5347cf;background:#f0efff}button:active{transform:scale(.98)}button:disabled{opacity:.5;cursor:default}.primary,.primary:hover{background:#5145cf;color:white;border-color:transparent}.link{color:#504ab4;background:transparent;border:0;padding:8px;font-size:14px}.full,input,select{width:100%;margin:6px 0}main{background:white;border-radius:32px;box-shadow:0 14px 58px #222e7710;overflow:hidden}.split{display:grid;grid-template-columns:1fr 1fr}.art{background:linear-gradient(145deg,#c7c8ff,#e4dcff);display:grid;align-content:center;text-align:center;padding:36px 18px}.art svg{width:100%;max-width:370px;margin:auto}.pad{padding:clamp(24px,5vw,56px)}.narrow{max-width:680px;margin:auto}h1,h2,h3,p{margin:0 0 16px}h1{font-size:clamp(26px,4vw,36px);line-height:1.28;letter-spacing:-.6px}small,footer,.muted,label{font-size:14px;color:#596481}label{display:block;margin:11px 0}.tag{font-weight:700;color:#5547cb;letter-spacing:1px;font-size:14px;margin-bottom:14px}footer{text-align:center;padding:18px 0}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:15px 0 24px}.chosen,.soft{background:#f1f1ff;border-color:#7467da;color:#4338a8}.soft{padding:16px;border-radius:16px;margin:14px 0}.bad{color:#ac3149}progress{width:100%;height:12px;accent-color:#5849d6;margin:10px 0 20px}.center{text-align:center}.lesson{max-width:720px;margin:auto;padding:24px clamp(16px,4vw,38px)}.question{font:650 clamp(25px,4vw,34px)/1.26 system-ui;letter-spacing:-.6px;margin-bottom:8px}.mic{border-radius:38px;min-width:195px;background:#5145cf;color:white;border:none;padding:17px 22px}.mic:hover{background:#4033ad}.active,.active:hover{background:#bb334e}summary{cursor:pointer;padding:12px 0;color:#4945aa}hr{border:0;border-top:1px solid #e5e6f1;margin:19px 0}table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}td,th{padding:9px 3px;border-bottom:1px solid #ebeaf3}#notice{color:#a13248;text-align:center}form{margin:0}#answer{font-size:17px}audio{max-width:100%}.metric{padding:16px;background:#f4f5fe;border-radius:17px}.metric b{font-size:23px;display:block}#pip{width:90px}.lesson .tag{margin:0}button:focus-visible{outline:3px solid #e69b26}
+@media(max-width:680px){.split{display:block}.art{padding:6px;display:flex;align-items:center;justify-content:center}.art svg{width:125px;margin:0}.art h1{font-size:20px;margin:0}.art p{display:none}header{padding:14px 0}header strong{font-size:21px}.pad{padding:23px}.grid button{padding:12px 6px}main{border-radius:23px}.row{gap:6px}.link{padding:6px}}
+</style>
+<header><strong>Sprig</strong><nav id="nav"></nav></header><main id="app"></main><footer><div id="notice" role="alert"></div><span id="status"></span></footer>
+<script>
+const $=id=>document.getElementById(id), app=$('app'),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const owl=`<svg role="img" aria-label="小猫头鹰 Pip" viewBox="0 0 340 300"><circle cx="166" cy="147" r="124" fill="#fff9df"/><path fill="#fff" d="M32 84Q28 60 50 65Q71 27 88 65Q110 62 109 84ZM237 140Q239 120 255 124Q276 89 296 123Q316 118 319 140Z"/><g fill="#f7a538"><path d="M295 34l5 16 15 6-15 5-5 16-5-16-16-5 16-6zM39 153l4 11 12 5-12 4-4 11-4-11-11-4 11-5z"/></g><ellipse cx="170" cy="270" rx="130" ry="10" fill="#aaa6e8"/><g stroke="#262555" stroke-width="4" stroke-linejoin="round"><rect x="65" y="233" width="212" height="32" rx="10" fill="#ff966e"/><path d="M269 241H89Q78 249 89 257H269" fill="#fff"/><rect x="52" y="207" width="205" height="28" rx="9" fill="#65ccb2"/><path d="M57 214H232Q241 221 232 228H57" fill="#fff"/><path d="M95 114L83 57 129 76Q171 60 211 76L253 57 244 114C267 239 76 246 95 114Z" fill="#6357d7"/><ellipse cx="169" cy="166" rx="54" ry="45" fill="#e3ddff"/><g fill="white"><circle cx="135" cy="119" r="38"/><circle cx="203" cy="119" r="38"/></g><path fill="#ffb636" d="M156 143L169 158 182 143 169 137Z"/><path fill="#5142bf" d="M110 159Q89 130 69 189Q113 187 110 159ZM227 160Q253 129 275 118Q270 187 227 180Z"/><path stroke-linecap="round" d="M155 65Q173 53 171 37"/><path d="M171 51Q134 55 134 26Q173 22 171 51ZM173 41Q207 41 202 14Q172 14 173 41Z" fill="#68d69d"/></g><g fill="#24214e"><ellipse cx="141" cy="119" rx="13" ry="17"/><ellipse cx="197" cy="119" rx="13" ry="17"/></g><g fill="white"><circle cx="145" cy="114" r="5"/><circle cx="201" cy="114" r="5"/></g><g fill="#ffa877"><ellipse cx="119" cy="139" rx="10" ry="5"/><ellipse cx="219" cy="139" rx="10" ry="5"/><rect x="130" y="199" width="24" height="13" rx="6"/><rect x="184" y="199" width="24" height="13" rx="6"/></g></svg>`
+const base='https://vimtgdpdccmuqacerykm.supabase.co',pk='sb_publishable_4C_Nj6klxIRkzRHq81XKkQ_rbqMiL0k'
+let token='',refresh='',role='',rev=0,p={},guest=false,ai=false,queue=Promise.resolve(),busy=false,lesson=false,conflict=false
+const msg=t=>$('notice').textContent=t,status=t=>$('status').textContent=t
+async function api(path,body,method='POST',retry=true){
+ let r=await fetch(base+path,{method,headers:{apikey:pk,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(method==='PATCH'?{Prefer:'return=representation'}:{}),...(path.startsWith('/functions')?{'x-region':'ap-southeast-1'}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(33000)})
+ if(r.status===401&&refresh&&retry){const x=await api('/auth/v1/token?grant_type=refresh_token',{refresh_token:refresh},'POST',false);token=x.access_token;refresh=x.refresh_token;return api(path,body,method,false)}
+ if(!r.ok)throw Error(String(r.status));return r.json()
+}
+function save(){
+ if(guest){try{localStorage.setItem('sprigDemo',JSON.stringify(p));status('体验模式 · 只保存在此浏览器')}catch{status('无法保存，关闭后进度将丢失。')}return}
+ if(role!=='learner')return
+ const data=structuredClone(p)
+ queue=queue.then(async()=>{if(conflict)return;status('正在同步…');let rows=await api('/rest/v1/sprig_profile?id=eq.1&revision=eq.'+rev,{data,revision:rev+1},'PATCH');if(!rows.length){conflict=true;return status('另一台设备更新了进度，请重新登录。')}rev++;status('已同步 · 新加坡')}).catch(()=>status('未同步，请检查网络后再试。'))
+}
+function login(sign=false){
+ token=refresh="";
+ $('nav').innerHTML='<small>每日口语 · 10 分钟</small>'
+ app.innerHTML=`<div class="split"><div class="art">${owl}<div><h1>Hi, I’m Pip!</h1><p>慢慢说，我们一句一句来。</p></div></div><div class="pad"><div class="tag">SPRIG ENGLISH</div><h1>${sign?'创建账号':'每天，开口说英语'}</h1><p class="muted">${sign?'先验证邮箱，再用邀请码登录。':'从你喜欢的话题开始，练习生活对话。'}</p><form id="auth" method="post"><label>用户名或邮箱<input type="text" id="email" required autocapitalize="none" spellcheck="false" autocomplete="username"></label><label>密码<input id="pass" type="password" required minlength="8" placeholder="至少 8 位" autocomplete="${sign?'new-password':'current-password'}"></label>${sign?'':'<details><summary>教师首次绑定</summary><label>教师邀请码<input type="password" id="invite" placeholder="仅教师填写" autocomplete="off"></label></details>'}<button class="primary full">${sign?'注册':'登录'}</button></form><div class="row"><button class="link" onclick="login(${!sign})">${sign?'返回登录':'教师注册'}</button><button class="link" onclick="demo()">免登录体验</button></div><small>家庭账号的学习记录对家庭教师可见。体验记录仅保存在本机。</small></div></div>`
+ $('auth').onsubmit=async e=>{e.preventDefault();msg('');let btn=e.target.querySelector('button');btn.disabled=true;try{
+ token=refresh="";const x=await api('/auth/v1/'+(sign?'signup':'token?grant_type=password'),{email:$('email').value.trim().toLowerCase()==='pip'?'pip@sprig.example.invalid':$('email').value.trim(),password:$('pass').value})
+ if(sign){login();status('请点击验证邮件中的链接，然后回到这里登录。');return}
+ token=x.access_token;refresh=x.refresh_token
+ role=await api('/rest/v1/rpc/sprig_join',{invite:$('invite').value.trim()})
+ if(!role)return msg('此账号尚未绑定，请使用家庭账号登录。')
+ const [row]=await api('/rest/v1/sprig_profile?select=*',null,'GET');rev=row.revision;p=row.data;status('已登录 · 新加坡');openHome()
+ }catch(err){msg(err.message==='400'?'请检查用户名和密码。':err.message==='409'?'该邀请码已绑定账号。':'连接失败，请检查网络或稍后再试。')}finally{btn.disabled=false}}
+}
+function demo(){token=refresh="";guest=true;role='learner';try{p=JSON.parse(localStorage.getItem('sprigDemo')||'{}')}catch{p={}};status('体验模式 · 只保存在此浏览器');openHome()}
+function openHome(){msg('');$('nav').innerHTML=(role==='learner'?'<button class="link" onclick="endLesson();openHomeBody()">学习首页</button>':'')+'<button class="link" onclick="logout()">退出</button>';openHomeBody()}
+function openHomeBody(){role==='teacher'?report():p.days?home():survey()}
+async function logout(){endLesson();await queue;if(token)await fetch(base+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:pk,Authorization:'Bearer '+token}}).catch(()=>{});location.reload()}
+
+const goals=['和家人聊天','出国旅行','日常办事','工作交流'],levels=['零基础','会说几个词','能说简单句','能进行短对话'],topics=['做饭','旅行','购物','家庭','电影','美食']
+const sets=[
+['介绍一道喜欢的菜','What do you like to cook?|你喜欢做什么菜？|I like to cook fish.|like to cook','What do you need?|你需要什么食材？|I need some ginger.|I need','How do you cook it?|你怎么做这道菜？|I steam it.|steam','How does it taste?|味道怎么样？|It tastes delicious.|It tastes','Who cooks with you?|谁和你一起做饭？|I cook with my family.|with my'],
+['说出目的地和出行计划','Where do you want to go?|你想去哪里？|I want to go to Shanghai.|want to','How will you get there?|你怎么去？|By train.|by train','When will you go?|什么时候去？|I will go in May.|I will','What will you do there?|在那里做什么？|I will visit a park.|visit','Where will you stay?|你住哪里？|At a hotel.|hotel'],
+['询问价格并挑选商品','What are you looking for?|你想买什么？|I am looking for a coat.|looking for','What color do you like?|喜欢什么颜色？|I like blue.|I like','What size do you need?|需要什么尺码？|A small one, please.|please','Can I help you?|需要帮忙吗？|How much is this?|how much','How will you pay?|怎么付款？|By card, please.|by card'],
+['聊聊家人的日常','Who lives with you?|你和谁住？|I live with my family.|live with','What do you do together?|你们一起做什么？|We play games.|we play','When do you eat dinner?|几点吃晚饭？|We eat at six.|at six','What do you do after dinner?|晚饭后做什么？|We take a walk.|take a walk','What about weekends?|周末呢？|We go to the park.|go to'],
+['推荐一部电影','What movies do you like?|你喜欢哪类电影？|I like comedies.|I like','Where do you watch movies?|在哪儿看电影？|At home.|at home','Who watches with you?|和谁一起看？|My daughter watches with me.|with me','Why do you like that movie?|为什么喜欢那部电影？|Because it is funny.|because','How often do you watch movies?|多久看一次？|Once a week.|once a week'],
+['在餐厅点餐','What would you like?|你想吃什么？|I would like noodles.|would like','Would you like a drink?|要喝点什么吗？|Water, please.|please','Do you like spicy food?|喜欢辣的吗？|Yes, I do.|I do','Anything else?|还需要什么吗？|No, thank you.|thank you','How is your meal?|饭菜怎么样？|It is very good.|very good']]
+const assess=['How are you today?|你今天怎么样？|I am fine.|I am','What do you like to do?|你喜欢做什么？|I like to cook.|I like to','What did you do yesterday? Why?|昨天你做了什么？为什么？|I cooked because I was hungry.|because']
+const situations=['What did you do together today?|你们今天一起做了什么？|We had dinner together.|together','Can you ask me for directions?|你能用英语问路吗？|Where is the station?|Where is','What do you need help with?|你需要什么帮助？|Can you help me with this?|help me','What do you do at work?|你工作时做什么？|I talk to customers.|talk to']
+const question=s=>{let [next,zh,sample,target]=s.split('|');return {next,zh,sample,target}}
+const date=()=>new Date(Date.now()+28800000).toISOString().slice(0,10),dayNum=()=>Date.parse(date())/86400000
+let picks=[]
+function survey(i=0){
+ if(!i)picks=[p.goal??0,p.level??0,p.topic??0]
+ let opts=[goals,levels,topics][i]
+ app.innerHTML=`<section class="pad narrow"><div class="tag">认识你 · ${i+1} / 3</div><progress max="3" value="${i+1}"></progress><h1>${['你最想用英语做什么？','你现在能说多少英语？','第一次想聊什么？'][i]}</h1><p class="muted">选一个最适合你的，以后可以修改。</p><div class="grid">${opts.map((o,j)=>`<button aria-pressed="${j===picks[i]}" class="${j===picks[i]?'chosen':''}" onclick="picks[${i}]=${j};surveyChoice(${i})">${o}</button>`).join('')}</div><div class="row">${i?'<button onclick="survey('+(i-1)+')">上一步</button>':'<span></span>'}<button class="primary" onclick="${i===2?'finishSurvey()':'survey('+(i+1)+')'}">${i===2?'查看今日练习':'下一步'}</button></div></section>`
+}
+function surveyChoice(i){document.querySelectorAll('.grid button').forEach((b,j)=>{b.classList.toggle('chosen',j===picks[i]);b.setAttribute('aria-pressed',j===picks[i])})}
+function finishSurvey(){Object.assign(p,{goal:picks[0],level:picks[1],topic:picks[2],days:p.days||{},cards:p.cards||[],errors:p.errors||[],test:p.test||[]});save();home()}
+function today(){return p.days[date()]??={seconds:0,voice:0,turns:0,spoken:0,words:0,hints:0}}
+function clock(n){return [Math.floor(n/60),Math.floor(n%60)].map(x=>String(x).padStart(2,'0')).join(':')}
+function due(){return p.cards.filter(c=>c.due<=dayNum()).sort((a,b)=>a.due-b.due)}
+function level(){if(p.test.length<3)return '待测评';const [a,b,c]=p.test;return b>=4&&c>=6&&a>=2?'A2':Math.max(a,b,c)>=3?'A1':a+b+c?'Pre-A1':'证据不足'}
+function home(){
+ let d=today();msg('')
+ app.innerHTML=`<div class="split"><div class="art">${owl}<div><h1>Let’s talk!</h1><p>学习目标 · ${goals[p.goal]}</p></div></div><section class="pad"><div class="tag">今日练习 · ${topics[p.topic]}</div><h1>${sets[p.topic][0]}</h1><div class="row"><b>${clock(d.seconds)} / 10:00</b><small>${d.seconds>=600?'今日已完成':'今天已练习'}</small></div><progress max="600" value="${d.seconds}"></progress><p>${p.test.length<3?'先试三个小问题，不会可以跳过。':'参考等级 '+level()+' · 待复习 '+due().length+' 句'}</p><button class="primary full" onclick="start(false)">${d.seconds?'继续':'开始'}引导练习</button><small>听问题，用英语回答。可打字或录音后跟读自评。</small>${guest?'':'<button class="full" onclick="start(true)">AI 自由对话</button><small>需开通通义千问。点击发送后，录音经新加坡发送至北京处理。</small>'}<hr><div class="row"><button class="link" onclick="report()">学习记录</button><button class="link" onclick="survey()">修改目标与话题</button></div><button class="link" onclick="p.test=[];save();start(false)">重新初测</button></section></div>`
+}
+function report(){
+ if(!p.days){app.innerHTML='<section class="pad">还没有学习记录。请在学员完成练习后重新登录。</section>';return}
+ let days=Object.entries(p.days).filter(([k,v])=>v.turns||v.seconds).reverse(),sum=k=>days.reduce((a,[,v])=>a+v[k],0)
+ app.innerHTML=`<section class="pad narrow"><div class="tag">${role==='teacher'?'教师看板 · 只读':'学习记录'}</div><h1>${goals[p.goal]} · ${level()}</h1><p>自评：${levels[p.level]} · 兴趣：${topics[p.topic]}</p><small>初测仅按三次独立回答的长度、关键词和过去时表达粗估（最高 A2），不代表正式 CEFR 水平。跟读、跳过或查看示例不计独立回答。</small><div class="grid"><div class="metric">练习天数<b>${days.length} 天</b></div><div class="metric">估计开口时间<b>${clock(sum('voice'))}</b></div><div class="metric">完成十分钟<b>${days.filter(([,d])=>d.seconds>=600).length} 天</b></div><div class="metric">已掌握短语<b>${p.cards.filter(c=>c.n>=3).length} 个</b></div></div><h3>近七次练习</h3><table><tr><th>日期</th><th>时长</th><th>开口</th><th>回答</th><th>示例</th></tr>${days.slice(0,7).map(([k,v])=>`<tr><td>${k.slice(5)}</td><td>${clock(v.seconds)}</td><td>${clock(v.voice)}</td><td>${v.turns}</td><td>${v.hints}</td></tr>`).join('')}</table><p class="muted">开口时间按录音音量估算，可能包含环境噪音。回答次数包括打字和跟读。</p><h3>复习本</h3>${p.cards.map(c=>`<p>${esc(c.q.target)} · ${c.n>=3?'已掌握':c.due<=dayNum()?'今天复习':(c.due-dayNum())+' 天后复习'}<br><small>${esc(c.q.sample)}</small></p>`).join('')||'还没有短语。'}<hr><h3>近期纠错</h3>${p.errors.map(e=>'<p>'+esc(e)+'</p>').join('')||'暂无纠错'}<button class="full" onclick="${role==='teacher'?'refreshReport()':'home()'}">${role==='teacher'?'刷新记录':'返回首页'}</button></section>`
+}
+async function refreshReport(){try{p=(await api('/rest/v1/sprig_profile?select=data',null,'GET'))[0].data;report()}catch{msg('刷新失败，请重新登录。')}}
+
+let listener;let q,review,hint,last,history=[],feedback='',tick,run=0,rec,clip,seconds=0,objectURL,modeTest
+function speak(s,rate=.78){
+ last=Date.now()
+ if(!window.speechSynthesis)return msg('此设备不支持朗读，请看文字。')
+ speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(s);u.lang='en-US';u.rate=rate;u.onerror=e=>{if(e.error==='synthesis-failed')msg('无法朗读，请安装英语语音包。')};speechSynthesis.speak(u)
+}
+function endLesson(){
+ run++;listener?.abort();lesson=false;busy=false;clearInterval(tick);window.speechSynthesis?.cancel();if(rec)endRecording(true);clearClip();if(p.days&&role==='learner')save()
+}
+function clearClip(){if(objectURL)URL.revokeObjectURL(objectURL);clip=null;seconds=0}
+const voice=(a)=>api('/functions/v1/english',a)
+async function start(use){
+ const n=++run
+ if(use){msg('');status('连接中…');try{await voice({action:'check'})}catch(e){if(n===run){status('');msg(e.message==='422'?'尚未配置通义千问，请先用引导练习。':'AI 暂时无法连接，请先用引导练习。')}return}}
+ if(n!==run)return
+ ai=use;lesson=true;last=Date.now();history=[];feedback='';next()
+ tick=setInterval(()=>{if(!lesson||document.hidden||Date.now()-last>60000){if($('time'))$('time').textContent='已暂停 · 点击继续';return}
+ let d=today();d.seconds++;$('time').textContent=clock(d.seconds)+' / 10:00';$('bar').value=d.seconds;if(d.seconds%30===0)save()
+ if(d.seconds===600){$('time').textContent='完成！';$('goal').textContent='已完成十分钟，可以结束练习。';save()}},1000)
+}
+function next(custom){
+ clearClip();modeTest=p.test.length<3;hint=false;review=modeTest?null:due()[0];let d=today(),bank=sets[p.topic]
+ let i=p.step||0
+ q=modeTest?question(assess[p.test.length]):review?review.q:custom||question(i%6===5?situations[p.goal]:bank[i%6+1])
+ const auto=(p.support??p.level)<2
+ app.innerHTML=`<section class="lesson"><div class="row"><b class="tag">${modeTest?'初测 '+(p.test.length+1)+' / 3':review?'间隔复习':ai?'AI 对话':'引导练习'}</b><button id="time" class="link" onclick="last=Date.now()">${clock(d.seconds)} / 10:00</button><button class="link" onclick="endLesson();home()">结束</button></div><progress id="bar" max="600" value="${d.seconds}"></progress><div class="center"><small id="goal">${d.seconds>=600?'今天的目标已完成':sets[p.topic][0]}</small>${feedback?'<div class="soft">'+esc(feedback)+'</div>':''}<div id="pip" style="margin:auto">${owl}</div><h1 class="question">${esc(q.next)}</h1><p class="muted" id="zh" ${auto?'':'hidden'}>${esc(q.zh)}</p><button class="link" onclick="speak(q.next)">再听一遍</button><button class="link" onclick="speak(q.next,.58)">慢速</button><button class="link" onclick="$('zh').hidden=false">看中文</button><hr><button id="mic" class="mic" onclick="record()">点击说话</button><div><small>${ai?'录好后点击发送，Pip 会接着聊。':'录好后听回放，再自己判断。录音不会上传。'}</small></div><div id="play"></div><div id="actions">${!ai&&(window.SpeechRecognition||window.webkitSpeechRecognition)?'<details><summary>用语音填写答案</summary><small>浏览器可能会将语音发送至其识别服务。识别后可以修改文字再提交。</small><br><button class="link" id="dictate" onclick="dictate()">开始英语听写</button></details>':''}<form id="reply"><input id="answer" lang="en" placeholder="${ai?'也可以打字做引导练习':'也可以打字回答，或填入刚才说的话'}" autocomplete="off" maxlength="240"><button class="primary full" id="submit">提交回答</button></form><button id="self" class="full" hidden onclick="accept('',null,'self')">我已开口练习，继续</button><button class="link" onclick="showSample()">给我示例</button><button class="link" onclick="accept('',null,'skip')">还不会，稍后复习</button><div id="sample"></div></div></div></section>`
+ $('reply').onsubmit=e=>{e.preventDefault();submit()};$('answer').oninput=()=>last=Date.now()
+ speak(q.next)
+}
+function showSample(){hint=true;$('sample').innerHTML='<div class="soft">'+esc(q.sample)+'</div>';speak(q.sample,.7)}
+const norm=s=>s.toLowerCase().replace(/[^a-z' ]/g,' ').replace(/\s+/g,' ').trim()
+function accept(raw,o,how=''){
+ if(rec||busy||!lesson)return
+ const s=norm(raw),words=s?s.split(' ').length:0,skip=how==='skip',self=how==='self',d=today()
+ if(!skip&&!self&&!words)return msg('试着用英语回答，或点击示例。')
+ msg('');last=Date.now()
+ const fix=o?.fix||(/\bi (am )?interesting (in|for)\b/.test(s)?'表达兴趣用 I am interested in…':/\bi like cook$/.test(s)?'可以说 I like cooking.':/\bi am like\b/.test(s)?'表达喜欢用 I like…':/\byesterday i go\b/.test(s)?'昨天的事用过去式：Yesterday I went…':'')
+ const good=words>=2&&!hint&&!fix
+ if(modeTest){
+ const criteria=[/\b(fine|good|great|tired|okay|happy|well|sad|bad|sick|hungry|sleepy|excited|nervous|ok)\b/,/\b(like|love|enjoy|prefer)\b/,/\b(was|were|went|had|did|ate|saw|made|took|bought|got|read|slept|[a-z]+ed)\b/]
+ const relevant=criteria[p.test.length].test(s)&&(p.test.length!==2||/\b(because|so|since)\b/.test(s))
+ p.test.push(!hint&&relevant?words:0)
+ }
+ else if(!review)p.step=(p.step||0)+1
+ if(!skip){d.turns++;d.words+=words;if(clip){d.voice+=seconds;d.spoken++}}
+ if(hint)d.hints++
+ p.support=Math.max(0,Math.min(4,(p.support??p.level)+(good?.5:-.75)))
+ let c=p.cards.find(x=>x.q.target.toLowerCase()===q.target.toLowerCase())
+ if(!c){c={q,n:0,due:dayNum()};p.cards.push(c)}
+ let hit=good&&(' '+s+' ').includes(' '+norm(q.target)+' ')
+ if(hit&&c.due<=dayNum())c.n=Math.min(4,c.n+1)
+ if(!hit&&c.due<=dayNum())c.n=0
+ if(c.due<=dayNum())c.due=dayNum()+[1,1,3,7,14][c.n]
+ if(fix){p.errors.unshift(fix);p.errors=p.errors.slice(0,20)}
+ feedback=(o?'听到：'+raw+' · ':'')+(fix||(skip?'下次再练：'+q.sample:self?'已记录跟读。':hit?'用到了「'+q.target+'」': '参考说法：'+q.sample))
+ history.push([q.next,raw]);save()
+ next(o?.next&&o.zh&&o.sample&&o.target?{next:o.next,zh:o.zh,sample:o.sample,target:o.target}:null)
+}
+async function submit(){
+ if(busy||rec)return
+ if(!ai||!clip)return accept($('answer').value,null)
+ let n=run;busy=true;$('submit').textContent='正在听…'
+ try{const wav=await new Promise(resolve=>{let r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.readAsDataURL(clip)})
+ let o=await voice({action:'talk',wav,context:{level:level(),goal:goals[p.goal],topic:topics[p.topic],question:q.next,history:history.slice(-4),review:p.cards.filter(c=>!c.n).slice(-3).map(c=>c.q.target)}})
+ if(n!==run)return
+ busy=false;if(o.heard)accept(o.heard,o);else msg('没有听清，请重新录音。')
+ }catch{if(n===run)msg('语音处理失败，请重录或返回首页使用引导练习。')}finally{if(n===run){busy=false;$('submit').textContent=clip?'发送语音':'提交回答'}}
+}
+function dictate(){
+ if(busy||rec||listener)return
+ clearClip();$('play').innerHTML='';$('self').hidden=true;msg('');window.speechSynthesis?.cancel()
+ const n=run,engine=new (window.SpeechRecognition||window.webkitSpeechRecognition)()
+ listener=engine;busy=true;last=Date.now();engine.lang='en-US'
+ $('dictate').textContent='请说英语…'
+ engine.onresult=e=>{if(n===run){$('answer').value=e.results[0][0].transcript;last=Date.now()}}
+ engine.onerror=()=>{if(n===run)msg('听写不可用，请打字或使用录音回放。')}
+ engine.onend=()=>{if(listener===engine)listener=null;if(n===run){busy=false;$('dictate').textContent='开始英语听写'}}
+ try{engine.start()}catch{engine.onend();engine.onerror()}
+}
+async function record(){
+ if(rec)return endRecording(false)
+ if(busy)return
+ let n=run;busy=true;last=Date.now();msg('');window.speechSynthesis?.cancel();let stream,ctx
+ try{
+ stream=await navigator.mediaDevices.getUserMedia({audio:true})
+ if(n!==run){stream.getTracks().forEach(t=>t.stop());return}
+ ctx=new AudioContext({sampleRate:16000});await ctx.resume()
+ if(n!==run){stream.getTracks().forEach(t=>t.stop());ctx.close();return}
+ clearClip();$('play').innerHTML='';$('actions').hidden=true
+ const source=ctx.createMediaStreamSource(stream),node=ctx.createScriptProcessor(2048,1,1)
+ let data=[];node.onaudioprocess=e=>{const arr=e.inputBuffer.getChannelData(0);let energy=0;for(const x of arr){data.push(Math.min(32767,Math.max(-32768,Math.round(x*32767))));energy+=x*x}if(energy/arr.length>.0002)seconds+=arr.length/ctx.sampleRate}
+ source.connect(node);node.connect(ctx.destination)
+ rec={ctx,node,stream,data,timer:setTimeout(()=>endRecording(false),30000)}
+ $('mic').textContent='停止录音 · 最长 30 秒';$('mic').classList.add('active')
+ }catch{stream?.getTracks().forEach(t=>t.stop());ctx?.close();msg('无法录音，请允许麦克风权限，或用文字回答。')}
+ finally{if(n===run)busy=false}
+}
+function endRecording(cancel){
+ if(!rec)return
+ let {node,ctx,data,stream,timer}=rec;rec=null;clearTimeout(timer);node.disconnect();node.onaudioprocess=null;stream.getTracks().forEach(t=>t.stop());ctx.close()
+ if(cancel)return
+ $('actions').hidden=false;$('mic').textContent='重新录音';$('mic').classList.remove('active');$('self').hidden=true;$('submit').textContent='提交回答'
+ if(seconds<.12)return msg('没有听清，请靠近麦克风再试一次。')
+ const buf=new ArrayBuffer(44+data.length*2),v=new DataView(buf)
+ for(let [k,s] of [[0,'RIFF'],[8,'WAVEfmt '],[36,'data']])for(let i=0;i<s.length;i++)v.setUint8(k+i,s.charCodeAt(i))
+ for(let [k,x] of [[4,buf.byteLength-8],[16,16],[24,ctx.sampleRate],[28,ctx.sampleRate*2],[40,data.length*2]])v.setUint32(k,x,true)
+ for(let [k,x] of [[20,1],[22,1],[32,2],[34,16]])v.setUint16(k,x,true)
+ new Int16Array(buf,44).set(data);clip=new Blob([buf],{type:'audio/wav'});objectURL=URL.createObjectURL(clip)
+ $('play').innerHTML='<audio controls src="'+objectURL+'"></audio>'
+ if(ai)$('submit').textContent='发送语音';else $('self').hidden=false
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&lesson){listener?.abort();if(rec)endRecording(false);window.speechSynthesis?.cancel();save()}})
+login()
+</script></html>
