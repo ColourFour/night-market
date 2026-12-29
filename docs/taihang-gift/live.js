@@ -21,8 +21,9 @@ function disarm(){
 if(channel)channel.onmessage=({data})=>{
  if(data.room!==room||!state)return
  if(data.op==='needList'&&mod&&state.result){present();return}
+ if(data.op==='replay'&&mod&&state.result&&data.round===round){run('retry',{round});return}
  if(data.op==='wheel'&&host&&state.result===data.side){
-  paired=data.list;if(data.winner){state.winner=data.winner;state.prize=data.prize}present();return
+  paired=data.list;$('again').hidden=false;if(data.winner){state.winner=data.winner;state.prize=data.prize}present();return
  }
  if(data.op==='spin'&&mod&&state.result&&!state.winner){run('spin');return}
  if(state.start)return
@@ -113,13 +114,13 @@ async function run(op,extra){
  const x=await request(op||(student?racing&&taps>state.me.taps?'tap':'state':host?'wall':'stage'),op?extra:{count:taps,round})
  if(host&&(!active||room!==x.code)){paired=[];drawKey="";room=x.code;disarm();qr();cursor=0}
  active=true;$('key').value='';$('notice').textContent=''
- if(x.round!==round){round=x.round;taps=0}
- state=x;taps=Math.max(taps,x.me.taps||0);if(op==='retry'&&!x.start&&!x.result){pending=['start',{}];return}render()
+ if(x.round!==round||op==='fresh'){round=x.round;taps=0;paired=[];animation?.cancel();animation=null;spun=false;drawKey=''}
+ state=x;taps=Math.max(taps,x.me.taps||0);render()
  }catch(e){$('notice').textContent=e.message;if(!active&&mod)show('login')}
  finally{
  busy=false
  if(pending){const next=pending;pending=null;run(...next)}
- else if(host||(active||student)&&(!state?.winner||state.result==='tie'))timer=setTimeout(()=>run(),state?.result?(state.winner?3000:900):state?.start?(student?300:220):mod?2000:student?1600:1100)
+ else if(host||active||student)timer=setTimeout(()=>run(),state?.result?(student?1050:850):state?.start?(remaining()>18000?900:student?300:220):mod?2000:student?1600:1100)
  }
 }
 $('login').onsubmit=e=>{e.preventDefault();if(busy)return;key=$('key').value.trim();run('stage')}
@@ -134,8 +135,9 @@ $('send').onsubmit=e=>{
  run('wish',data)
 }
 $('go').onclick=()=>{disarm();celebrate();run('start')}
-$('fresh').onclick=()=>{if(confirm('Start a new room with a new QR code? 新建活动并更换二维码？'))run('fresh')}
-$('retry').onclick=()=>run('retry')
+$('fresh').onclick=()=>{if(confirm('Reset all signups and issue a new QR code? Students must register again. 重置后所有人需重新扫码报名。'))run('fresh')}
+$('retry').onclick=()=>{celebrate();run('retry',{round})}
+$('again').onclick=()=>{if(host&&state?.result){celebrate();channel?.postMessage({op:'replay',room,round})}}
 $('full').hidden=!host||!document.fullscreenEnabled
 $('full').onclick=async()=>{
  try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('notice').textContent='Fullscreen unavailable'}
@@ -150,8 +152,8 @@ $('tap').onpointerdown=e=>{
 function tick(){
  if(!state?.start||state.result)return
  const t=remaining(),waiting=t>15000
- $('cue').textContent=waiting?'封盘 · GET READY':t>0?'全力冲刺 · TAP!':'计分中 · Final scores…'
- $('clock').textContent=waiting?Math.ceil((t-15000)/1000):(Math.max(0,t)/1000).toFixed(1)
+ $('cue').textContent=waiting?'拔河倒计时 · Race starts in':t>0?'全力冲刺 · TAP!':'计分中 · Final scores…'
+ $('clock').textContent=waiting?Math.min(25,Math.ceil((t-15000)/1000)):(Math.max(0,t)/1000).toFixed(1)
  $('tap').hidden=!student||!state.me.ok||waiting||t<=0
  $('count').textContent=student&&state.me.id?team(state.me.house)+' · '+taps+' taps':''
 }
@@ -173,16 +175,17 @@ function render(){
  const {me,board:b,start,result,winner,prize}=state
  const phase=result?'final':start?'race':mod?'moderate':host?'stage':me.id?'player':'join'
  show(phase)
+ $('fresh').hidden=!mod
  $('title').textContent=result?'2027 · 新年大礼':start?'学院拔河 · Tap Race':'2027 山间心愿 · Wish Wall'
  if(result){
  if(previous!=='final'){drawKey='';spun=false}
  $('win').textContent=result==='tie'?'平局 · Tie':team(result)+' 胜出 · Wins!'
  $('totals').textContent=b?'太行 Taihang '+b.ts+'  ·  '+b.ks+' Kunlun 昆仑':''
  present()
-  $('retry').hidden=!mod||result!=='tie';$('fresh').hidden=!mod;$('endNav').hidden=!host
+  $('retry').hidden=!mod;$('endNav').hidden=!host;$('again').hidden=!demo&&!(host&&channel&&(paired.length||result==='tie'))
  }else if(start){
  $('board').hidden=student
- if(host&&previous!=='race'){disarm();if(previous==='stage'&&remaining()>15000&&!demo)celebrate(false)}
+ if(host&&previous!=='race'){disarm();if(remaining()>15000&&!demo)celebrate(false)}
  if(b){
  $('left').textContent='太行 Taihang '+b.ts;$('right').textContent=b.ks+' Kunlun 昆仑'
  const lead=(b.ks-b.ts)/Math.max(8,b.ts+b.ks)
@@ -324,7 +327,7 @@ function present(){
  if(mod&&channel&&list.length)channel.postMessage({op:'wheel',room,side:result,winner,prize:state.prize,list:list.map(({name,id})=>({name,id}))})
  if(host&&!demo&&!list.length&&result!=='tie')channel?.postMessage({op:'needList',room})
  $('lottery').hidden=!list.length
- $('mine').textContent=me.id?'你的号码 · Ticket #'+me.id:''
+ $('mine').textContent=me.id?'你的号码 · Ticket #'+me.id+' · 请勿关闭 · Keep open for replay':''
  if(result==='tie'){$('lucky').textContent='准备再战 · Rematch';$('prize').textContent='';return}
  const signature=room+'-'+result+'-'+list.map(e=>e.id).join(',')
  if(signature!==drawKey){
@@ -345,8 +348,8 @@ function present(){
   $('prize').textContent=(index>=0?list[index].name+(mod?' · '+list[index].home:'')+'  ':'')+'“'+state.prize+'”'
   if(winner===me.id)$('mine').textContent='恭喜！请出示此页领奖 · Show your teacher this ticket!'
  }
- if(index<0){if(!spun){spun=true;setTimeout(()=>{if(drawKey===signature)reveal()},5200)}return}
- if(spun)return
+ if(index<0){if(!spun){spun=true;setTimeout(()=>{if(drawKey===signature)reveal()},5200)}else if($('lucky').textContent.includes('Grand prize'))reveal();return}
+ if(spun){if(winner===me.id)$('mine').textContent='恭喜！请出示此页领奖 · Show your teacher this ticket!';return}
  spun=true;$('lucky').textContent='';$('prize').textContent=''
  const angle=2520-360*index/list.length
  animation=$('disc').animate([{transform:'rotate(0deg)'},{transform:'rotate('+angle+'deg)'}],{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?100:4800,easing:'cubic-bezier(.12,.62,.18,1)',fill:'forwards'})
@@ -376,10 +379,10 @@ function rehearse(){
   animation?.cancel();animation=null;drawKey='';spun=false
   b.ts=b.ks=0
   Object.assign(state,{start:null,result:null,winner:null,prize:null})
-  beginRace(0)
+  beginRace(25000)
  }
  $('scan').textContent='彩排 · Demo QR'
- $('hint').textContent='结束报名，开始拔河 · Press END to begin the race'
+ $('hint').textContent='结束报名，倒计时25秒 · Press END for the 25s countdown'
  $('strike').innerHTML='结束<br>END';$('strike').hidden=false
  qr()
  function arrive(){
@@ -391,7 +394,7 @@ function rehearse(){
  for(const h of ['T','K'])$('boost'+h).onclick=()=>{
   if(remaining()<=15000&&remaining()>0&&!state.result){b[h==='T'?'ts':'ks']++;render()}
  }
- $('strike').onclick=()=>beginRace(6000)
+ $('strike').onclick=()=>beginRace(25000)
  function beginRace(delay){
   if(state.start)return
   clearInterval(arrivals)
