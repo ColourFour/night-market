@@ -337,7 +337,9 @@ function present(){
   if(list.length)wheel(list)
  }
  $('spin').disabled=!!winner
- $('spinNote').textContent=winner?'':list.length+' 人 · Principal, press SPIN'
+ const spinTitle=result==='T'?'TAIHANG GIFT SPIN':'KUNLUN GIFT SPIN'
+ $('spinNote').textContent=spinTitle
+ $('spin').setAttribute('aria-label',spinTitle)
  if(!winner){
   $('prize').textContent=''
   $('lucky').textContent=list.length?'':'等待校长抽奖 · Waiting for the principal'
