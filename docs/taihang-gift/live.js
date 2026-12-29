@@ -145,7 +145,7 @@ function render(){
  const {me,board:b,start,result,winner,prize}=state
  const phase=result?'final':start?'race':mod?'moderate':host?'stage':me.id?'player':'join'
  show(phase)
- $('title').textContent=result?'2027 · 新年大礼':start?'学院拔河 · Tap Race':'2027 心愿弹幕 · Wish Wall'
+ $('title').textContent=result?'2027 · 新年大礼':start?'学院拔河 · Tap Race':'2027 山间心愿 · Wish Wall'
  if(result){
  if(previous!=='final'){drawKey='';spun=false}
  $('win').textContent=result==='tie'?'平局 · Tie':team(result)+' 胜出 · Wins!'
@@ -175,7 +175,7 @@ function render(){
   $('ready').textContent=locked?'每院至少一条心愿 · One sign-up per house required':Date.now()<armed?'大屏已就绪 · Switch to the original wall. Keep this tab open for 60s.':'鸣锣后封盘 · Starting freezes entries'
   review(state.entries||[])
  }
- for(const el of document.querySelectorAll('.bullet'))if(!approved.some(w=>w.id===Number(el.dataset.id)))el.remove()
+ for(const el of document.querySelectorAll('.bubble'))if(!approved.some(w=>w.id===Number(el.dataset.id)))el.remove()
  }else if(me.id){
  if(!me.sent&&!$('choices').childElementCount){
  for(const [i,line] of wishes[me.house].entries()){
@@ -190,26 +190,84 @@ function render(){
  }
  previous=phase
 }
-setInterval(()=>{
- if(!host||!approved.length||$('stage').hidden)return
- const w=approved[cursor%approved.length],el=document.createElement('div'),wall=$('wall')
- el.className='bullet '+w.h;el.dataset.id=w.id;el.textContent=(w.h==='T'?'太行':'昆仑')+'  ✦  '+w.msg
- wall.append(el);if(el.offsetWidth>wall.clientWidth*.55)el.style.fontSize='clamp(15px,1.45vw,27px)'
- const gap=(wall.clientHeight-$('qr').offsetHeight)/2
- const laneHeight=el.offsetHeight+4,lanes=Math.max(1,Math.floor(gap/laneHeight))
- const i=row%(2*lanes)
- el.style.top=(i%2?wall.clientHeight-el.offsetHeight:0)+(i%2?-1:1)*Math.floor(i/2)*laneHeight+'px'
- const bounds=el.getBoundingClientRect()
- if([...wall.querySelectorAll('.bullet')].some(other=>{
-  if(other===el)return false
-  const rect=other.getBoundingClientRect()
-  return rect.bottom>bounds.top&&rect.top<bounds.bottom&&rect.right+26>bounds.left
- })){el.remove();return}
- cursor++;row++
- const distance=wall.clientWidth+el.offsetWidth
- el.animate([{transform:'translateX(0)'},{transform:'translateX(-'+distance+'px)'}],{duration:distance/wall.clientWidth*9000}).onfinish=()=>el.remove()
-},900)
-const wishes={"K":["昆仑雪润前程|May Kunlun snow bless your journey","玉脉长风送吉|May jade peaks send good fortune","雪峰福伴朝夕|May joy stay from dawn to dusk","昆仑朝阳照梦|May sunrise light your dreams","雪山守你平安|May snowy peaks keep you safe","昆仑星照归途|May Kunlun stars guide you home","冰雪映出勇气|May the ice reflect your courage","昆仑春到花开|May spring bring you into bloom","雪岭清风解忧|May mountain winds lift your worries","玉峰见证成长|May jade peaks see you grow","昆仑步步登高|May you climb higher with each step","雪融万事如愿|May your wishes bloom with the thaw"],"T":["太行松立初心|May Taihang pines keep you true","山脊载福前行|May blessings travel with you","丹花岁岁安康|May red blooms bring lasting health","太行晨光引路|May Taihang dawn guide your way","青松伴你长青|May you flourish like the pines","太行云开见晴|May clear skies follow the clouds","峡谷回响欢笑|May laughter fill the valley","太行石坚志远|May your resolve stand like stone","山泉送来清欢|May spring water bring simple joys","红崖映照新程|May red cliffs light your next step","太行春风送暖|May spring winds bring you warmth","山高一路有伴|May friends share every climb"]}
+const field=$('wall'), still=matchMedia('(prefers-reduced-motion: reduce)').matches
+let nextPop=0,placeAfter=0
+function burst(el){
+ if(!el.isConnected||el.disabled)return
+ el.disabled=true
+ const x=el.offsetLeft+el.offsetWidth/2,y=el.offsetTop+el.offsetHeight/2
+ const tint=el.classList.contains('T')?'#bef1ff':'#ffe098'
+ if(still){el.remove();return}
+ for(let n=0;n<10;n++){
+  const a=Math.PI*n/5+.12,r=el.offsetWidth*(.49+Math.random()*.32)
+  const bit=document.createElement('span')
+  bit.className='foam';bit.textContent=n%3?'•':'✦'
+  bit.style.cssText='left:'+x+'px;top:'+y+'px;--tint:'+tint+';font-size:'+(8+Math.random()*11)+'px'
+  field.append(bit)
+  bit.animate([{transform:'translate(-50%,-50%) scale(.3)'},{opacity:1,offset:.38},{transform:'translate('+Math.cos(a)*r+'px,'+Math.sin(a)*r+'px) scale(.4)',opacity:0}],{duration:510+Math.random()*300,easing:'ease-out'}).onfinish=()=>bit.remove()
+ }
+ el.animate([{scale:1},{scale:1.13,opacity:1,offset:.4},{scale:1.28,opacity:0}],{duration:260,fill:'forwards'}).onfinish=()=>el.remove()
+ placeAfter=performance.now()+360
+}
+function fillWall(){
+ if(!host||$('stage').hidden||!approved.length)return
+ const now=performance.now(),width=field.clientWidth,height=field.clientHeight
+ if(width<100||height<100||now<placeAfter)return
+ const nodes=[...field.querySelectorAll('.bubble')]
+ const live=new Set(nodes.map(el=>+el.dataset.id))
+ const q=$('qr'),qx=q.offsetWidth/2,qy=q.offsetHeight/2
+ const circles=nodes.map(el=>({x:el.offsetLeft+el.offsetWidth/2,y:el.offsetTop+el.offsetHeight/2,r:el.offsetWidth/2}))
+ const clear=(x,y,r)=>Math.hypot(Math.max(0,Math.abs(x-width/2)-qx),Math.max(0,Math.abs(y-height/2)-qy))>r+10
+ for(let i=0;i<circles.length;i++){
+  const {x,y,r}=circles[i]
+  if(!clear(x,y,r)){nodes[i].remove();return}
+ }
+ if(!nextPop)nextPop=now+4900
+ if(nodes.length>=2&&now>=nextPop&&!still){
+  nextPop=now+1950+Math.random()*2150
+  burst(nodes[Math.floor(Math.random()*Math.ceil(nodes.length*.55))]);return
+ }
+ if(nodes.length>=Math.min(60,approved.length))return
+ let w
+ for(let i=0;i<approved.length;i++){
+  const item=approved[(cursor+i)%approved.length]
+  if(!live.has(item.id)){w=item;break}
+ }
+ if(!w)return
+ const base=Math.max(62,Math.min(118,width*.068,height*.255))
+ let best=null
+ for(let n=0;n<150;n++){
+  const r=Math.round(Math.max(30,base*(n<80?.44+Math.random()*.12:.39)))
+  const x=r+7+Math.random()*(width-2*r-14),y=r+7+Math.random()*(height-2*r-14)
+  if(!clear(x,y,r))continue
+  const space=circles.reduce((d,o)=>Math.min(d,Math.hypot(x-o.x,y-o.y)-o.r-r),width)
+  if(space<12)continue
+  const rank=Math.min(space,base*.83)+Math.random()*base*.45+r
+  if(!best||rank>best.rank)best={x,y,r,rank}
+ }
+ if(!best){
+  if(still&&nodes.length&&now>=nextPop){nodes[0].remove();nextPop=now+4000}
+  placeAfter=now+550;return
+ }
+ const {x,y,r}=best
+ cursor=(approved.indexOf(w)+1)%approved.length
+ const el=document.createElement('button')
+ el.type='button';el.className='bubble '+w.h;el.dataset.id=w.id
+ const split=/^(太行|昆仑|玉脉|雪峰|山脊|丹花)/.test(w.msg)?2:3
+ el.textContent=w.msg.slice(0,split)+'\n'+w.msg.slice(split)
+ el.setAttribute('aria-label',team(w.h)+' · '+w.msg)
+ el.style.cssText='width:'+2*r+'px;left:'+(x-r)+'px;top:'+(y-r)+'px;--font:'+Math.max(11,Math.floor(r*(split===2?.395:.45)))+'px'
+ el.onclick=()=>burst(el);field.append(el)
+ if(!still){
+  el.animate([{scale:.35,opacity:0},{scale:1.06,opacity:1,offset:.72},{scale:1}],{duration:510,easing:'ease-out'})
+  el.animate([{transform:'translate(-3px,4px)'},{transform:'translate(3px,-4px)'}],{duration:2400+Math.random()*2000,iterations:Infinity,direction:'alternate',easing:'ease-in-out',delay:-Math.random()*3000})
+ }
+}
+if(host){
+ new ResizeObserver(()=>{field.querySelectorAll('.bubble').forEach(el=>el.remove())}).observe(field)
+ setInterval(fillWall,165)
+}
+const wishes={"T":["太行松立初心|May Taihang pines keep you true","山脊载福前行|May blessings travel with you","丹花岁岁安康|May red blooms bring lasting health","借松风送好梦|Let the pines sing you to sleep","越千峰见知己|Find a friend beyond the peaks","愿心中有青山|Carry a mountain in your heart","让山谷记住你|Leave your echo in the valley","翻过山就是春|Spring is one ridge away","愿脚下有新路|Find a new trail this year","听松涛忘烦恼|Lose your worries in the pines","愿来年敢登高|Dare to climb higher this year","把笑声种满山|Fill the hills with laughter"],"K":["昆仑雪润前程|May Kunlun snow bless your journey","玉脉长风送吉|May jade peaks send good fortune","雪峰福伴朝夕|May joy stay from dawn to dusk","摘颗星送给你|A star from the summit for you","愿风雪皆成诗|Turn every snowstorm into a poem","等雪融看花开|Stay for the flowers after the thaw","借月光照归途|Let moonlight guide you home","愿心愿越雪线|Let your wish cross the snowline","乘长风追日出|Ride the wind to sunrise","愿新雪覆旧愁|Let fresh snow bury old worries","踏雪去见春天|Walk through snow to meet spring","向云端许个愿|Send a wish above the clouds"]}
 let paired=[],drawKey='',spun=false,animation=null
 function wheel(list){
  const c=$('disc'),ctx=c.getContext('2d'),step=2*Math.PI/list.length
@@ -271,7 +329,7 @@ if(demo&&student){
 }else if(demo)rehearse()
 else if(!mod)run()
 function rehearse(){
- const names='依依 子墨 嘉宁 浩然 若溪 安琪 明轩 星宇 思远 乐乐 小雨 子涵 凯文 佳怡 明月 博文'.split(' ')
+ const names='依依 子墨 嘉宁 浩然 若溪 安琪 明轩 星宇 思远 乐乐 小雨 子涵 凯文 佳怡 明月 博文 安然 梓萱 嘉禾 亦辰 林溪 晨曦 沐阳 诗涵'.split(' ')
  const b={T:0,K:0,ts:0,ks:0,wishes:[]}
  state={me:{},board:b,start:null,result:null,entries:b.wishes}
  $('demoFlag').hidden=false
@@ -286,7 +344,7 @@ function rehearse(){
   b[h]++;b.wishes.push({h,id:101+i,name:names[i],msg:wishes[h][Math.floor(i/2)].split('|')[0],ok:true});render()
  }
  arrive();arrive()
- const arrivals=setInterval(()=>{arrive();if(b.wishes.length===names.length)clearInterval(arrivals)},850)
+ const arrivals=setInterval(()=>{arrive();if(b.wishes.length===names.length)clearInterval(arrivals)},560)
  for(const h of ['T','K'])$('boost'+h).onclick=()=>{
   if(remaining()<=15000&&remaining()>0&&!state.result){b[h==='T'?'ts':'ks']++;render()}
  }

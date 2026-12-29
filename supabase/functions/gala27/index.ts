@@ -14,7 +14,7 @@ Deno.serve(async req=>{
  if(!key||req.headers.get('authorization')!=='Bearer '+key)return reply({error:'Teacher key required · 请输入教师口令'},401)
  }else if(op!=='wall'&&(!['join','state','tap','wish'].includes(op)||!p))return reply({error:'Invalid request'},400)
  if(op==='wish'){
- const choices=["昆仑雪润前程","玉脉长风送吉","雪峰福伴朝夕","昆仑朝阳照梦","雪山守你平安","昆仑星照归途","冰雪映出勇气","昆仑春到花开","雪岭清风解忧","玉峰见证成长","昆仑步步登高","雪融万事如愿","太行松立初心","山脊载福前行","丹花岁岁安康","太行晨光引路","青松伴你长青","太行云开见晴","峡谷回响欢笑","太行石坚志远","山泉送来清欢","红崖映照新程","太行春风送暖","山高一路有伴"]
+ const choices=["借松风送好梦","越千峰见知己","愿心中有青山","让山谷记住你","翻过山就是春","愿脚下有新路","听松涛忘烦恼","愿来年敢登高","把笑声种满山","摘颗星送给你","愿风雪皆成诗","等雪融看花开","借月光照归途","愿心愿越雪线","乘长风追日出","愿新雪覆旧愁","踏雪去见春天","向云端许个愿","昆仑雪润前程","玉脉长风送吉","雪峰福伴朝夕","昆仑朝阳照梦","雪山守你平安","昆仑星照归途","冰雪映出勇气","昆仑春到花开","雪岭清风解忧","玉峰见证成长","昆仑步步登高","雪融万事如愿","太行松立初心","山脊载福前行","丹花岁岁安康","太行晨光引路","青松伴你长青","太行云开见晴","峡谷回响欢笑","太行石坚志远","山泉送来清欢","红崖映照新程","太行春风送暖","山高一路有伴"]
  const name=String(data.name||'').normalize('NFKC').trim().replace(/\s+/gu,' ')
  const home=String(data.home||'').normalize('NFKC').trim()
  if(!choices.includes(data.wish)||!/^\p{L}[\p{L}\p{M} .’'·-]{0,31}$/u.test(name)||!/^([\p{L}\p{N}][\p{L}\p{N} ._-]{0,14})$/u.test(home)||bad.test((name+home).replace(/[^\p{L}\p{N}]/gu,'')))return reply({error:'Check wish, name and homeroom · 请核对心愿、姓名和班级'},400)
