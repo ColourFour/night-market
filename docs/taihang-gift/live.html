@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>2027 心愿之夜 · Wish Wall</title>
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><link rel="preload" as="image" href="tug.png"><title>2027 心愿之夜 · Wish Wall</title>
 <style>
 *{box-sizing:border-box}body{margin:0;text-align:center;background:#360306 url(art.jpg) center/100% 100% fixed no-repeat;color:#ffedc5;font:clamp(15px,1.3vw,23px) system-ui}
 main{min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2vh;padding:18px;background:linear-gradient(#25000388,transparent,#25000399)}
@@ -12,7 +12,7 @@ nav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
 canvas{display:block;width:min(31vh,27vw);height:auto;margin:0 auto 8px}
 .bullet{position:absolute;left:100%;white-space:nowrap;border:1px solid currentColor;padding:.35em .9em;border-radius:4em;background:#230108ec;font-size:clamp(17px,2vw,38px);font-weight:700;line-height:1.2}
 .T{color:#c8edff}.K{color:#ffce75}
-#go,#tap{border-radius:50%;width:min(15vh,160px);aspect-ratio:1;background:radial-gradient(#ffde84 12%,#efb755 49%,#99531a 54%,#fdd674 61%,#7b360e 67%);border:3px solid #ffd681;box-shadow:0 0 35px #fa8d3780;padding:0;line-height:1.2;font-size:min(3.2vh,32px)}
+#tap{border-radius:50%;width:min(15vh,160px);aspect-ratio:1;background:radial-gradient(#ffde84 12%,#efb755 49%,#99531a 54%,#fdd674 61%,#7b360e 67%);border:3px solid #ffd681;box-shadow:0 0 35px #fa8d3780;padding:0;line-height:1.2;font-size:min(3.2vh,32px)}
 #tap{width:min(65vw,32vh);color:#620806;font-size:36px;font-weight:800;touch-action:none;user-select:none;-webkit-touch-callout:none}
 #race,#final{width:min(94vw,1200px);background:#270107db;padding:3vw;border-radius:25px;border:1px solid #e9ba6e}
 #clock{font:bold clamp(60px,15vh,190px) Georgia;display:block}
@@ -27,21 +27,35 @@ canvas{display:block;width:min(31vh,27vw);height:auto;margin:0 auto 8px}
 @media(max-aspect-ratio:1/1){body{background-size:100% auto;background-position:center top}main{padding-top:20vw;justify-content:flex-start}#score{font-size:16px}canvas{width:43vw}#wall{height:36svh}}
 @media(min-aspect-ratio:1/1){#stage{display:grid;grid-template-columns:1fr 30vw;align-items:center;gap:1vh}#wall{grid-area:1/1/3/2;height:46vh}#qr{grid-area:1/2/3/3;position:static;transform:none;justify-self:center}#stage>p,#stage>button,#stage>nav{grid-column:1/-1;justify-self:center}}
 @media(max-aspect-ratio:1/1){#qr{position:relative;top:auto;left:auto;transform:none}#wall{height:25vh}}
+#strike{border-radius:50%;color:#650b06;font-weight:900;background:radial-gradient(#fff1a9,#edab42 52%,#a45217 54%,#ffdf75 63%,#793304);width:14vh;height:14vh;padding:0;font-size:2.4vh}
+#stage>p{padding:.35em 1em;border-radius:30px;background:#2d0006ad}
+#wall{mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
+#race{padding:2vh 3vw;background:radial-gradient(ellipse at center,#731816,#280006f5 75%);overflow:hidden}
+#track{height:3vh;margin:1.5vh 0}
+#bar:after{display:none}
+#clock{font-size:clamp(45px,10vh,120px)}
+#duel{position:relative;width:min(100%,110vh);height:min(31vh,25vw);margin:auto}
+#pull{position:absolute;inset:0 8%;transition:transform .38s cubic-bezier(.25,.8,.3,1)}
+#pull i{position:absolute;inset:0;background:url(tug.png) center/100% 100% no-repeat;clip-path:inset(0 50% 0 0);transform-origin:50% 65.5%}
+#pull i+i{clip-path:inset(0 0 0 50%);animation-delay:-.35s}
+#pull b{position:absolute;left:50%;top:65.5%;transform:translate(-50%,-50%) rotate(45deg);background:#b80d15;border:3px solid #ffde78;box-shadow:0 0 18px #ffb133;width:clamp(18px,3vw,42px);aspect-ratio:1}
+#pull b:after{content:'福';position:absolute;inset:0;display:grid;place-items:center;transform:rotate(-45deg);font:bold clamp(12px,2vw,30px) Georgia}
+@media(prefers-reduced-motion:no-preference){#pull i{animation:heave .72s ease-in-out infinite alternate}#pull i+i{animation-delay:-.68s}@keyframes heave{to{transform:scale(.968,.96) rotate(1.8deg)}}}
 </style>
 <main>
 <small>太行  TAIHANG　✦　KUNLUN  昆仑</small>
 <h1 id="title">2027 心愿之夜</h1>
-<form id="login" class="panel" hidden><h2>主持人 · Host</h2><input id="key" type="password" placeholder="Night Market teacher key" required><button class="gold" id="enter">新建活动 · Open room</button></form>
+<form id="login" class="panel" hidden><h2>心愿审核 · Moderator</h2><input id="key" type="password" placeholder="Night Market teacher key" required><button class="gold" id="enter">进入 · Enter</button></form>
 <section id="stage" hidden style="width:100%">
 <div id="wall"></div><div id="qr"><canvas></canvas>扫码许愿 · Scan to join</div>
-<p id="stats"></p><button id="go">福<br><small>START</small></button>
-<p>每院至少一条已审核心愿 · Approve a wish per house to unlock</p>
-<nav><a id="mod" target="_blank" rel="noopener">审核 · Moderate</a><button id="full">全屏 · Fullscreen</button></nav></section>
-<section class="panel" id="moderate" hidden><h2>心愿审核 · Review</h2><p>Approve only safe wishes with no personal details.</p><div id="queue"></div></section>
+<p id="stats"></p><button id="strike" hidden>福<br>START</button>
+<p id="hint">选学院，送祝福，赢大奖 · Choose your house and send a wish</p>
+<nav><a href="draw.html">转盘 · Wheel</a><a id="mod" target="_blank" rel="noopener">审核 · Moderate</a><button id="full">全屏 · Fullscreen</button></nav></section>
+<section class="panel" id="moderate" hidden><h2>心愿审核 · Review</h2><p id="statsMod"></p><nav><button id="go" class="gold">立即开赛 · Start race</button><button id="arm" hidden>启用大屏铜锣 · Enable gong</button></nav><p id="ready"></p><p>Approve only safe wishes with no personal details.</p><div id="queue"></div></section>
 <section class="panel" id="join" hidden><h2>选择学院 · Choose once</h2><nav><button class="T" id="teamT">太行<br>Taihang</button><button class="K" id="teamK">昆仑<br>Kunlun</button></nav></section>
 <section class="panel" id="player" hidden><h2 id="badge"></h2><form id="send"><textarea required id="wish" maxlength="60" rows="3" placeholder="2027 心愿或加油语 · Wish or cheer"></textarea><p>请勿填写个人信息 · No personal details. Approved wishes appear on screen and enter the draw.</p><button class="gold">发送一次 · Send once</button></form><p id="status"></p><p>每秒最多10次 · Max 10 taps/sec<br>请保持页面打开 · Keep this open for the tap race.</p></section>
 <section id="race" hidden><h2 id="cue"></h2><strong id="clock"></strong>
-<div id="board"><div id="score"><span class="T" id="left"></span><span class="K" id="right"></span></div><div id="track"><div id="bar"></div></div></div>
+<div id="board"><div id="score"><span class="T" id="left"></span><span class="K" id="right"></span></div><div id="duel" aria-label="Taihang wolf and Kunlun eagle pulling the rope"><div id="pull"><i></i><i></i><b></b></div></div><div id="track"><div id="bar"></div></div></div>
 <button id="tap">加油<br>TAP</button><p id="count"></p></section>
-<section id="final" hidden><h1 id="win"></h1><p id="totals"></p><div id="prize"></div><h2 id="lucky"></h2><p id="mine"></p><button hidden id="retry">再战 · Rematch</button></section>
-<div role="status" id="notice"></div></main><script type="module" src="live.js"></script></html>
+<section id="final" hidden><h1 id="win"></h1><p id="totals"></p><div id="prize"></div><h2 id="lucky"></h2><p id="mine"></p><button hidden id="retry">再战 · Rematch</button><nav id="endNav" hidden><a href="draw.html">转盘 · Wheel</a><a id="endMod" target="_blank" rel="noopener">审核 · Moderate</a></nav><button hidden id="fresh">新活动 · New room</button></section>
+<div role="status" id="notice"></div></main><script type="module" src="live.js?v=3"></script></html>

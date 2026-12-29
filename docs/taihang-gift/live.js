@@ -7,8 +7,28 @@ const team=h=>h==='T'?'太行 Taihang':'昆仑 Kunlun'
 const show=id=>{for(const el of document.querySelectorAll('main>section, main>form'))el.hidden=el.id!==id}
 if(student){
  try{token=localStorage.gala27id||crypto.randomUUID();localStorage.gala27id=token}catch{token=crypto.randomUUID()}
-}else{
- show('login');$('enter').textContent=room?'进入 · Enter':'新建活动 · Open room'
+}else if(mod){
+ show('login');$('enter').textContent='进入 · Enter'
+}
+const pair=host?crypto.randomUUID():args.get('pair')
+const channel=pair&&window.BroadcastChannel?new BroadcastChannel('gala27-'+pair):null
+let armed=0
+function disarm(){
+ armed=0;$('strike').hidden=true
+ if(mod)channel?.postMessage({op:'off',room})
+}
+if(channel)channel.onmessage=({data})=>{
+ if(data.room!==room||!state||state.start)return
+ if(host){
+  $('strike').hidden=data.op!=='arm'
+  if(data.op==='arm'){armed=Date.now()+60000;setTimeout(()=>{if(Date.now()>=armed)disarm()},60100)}
+ }else if(mod&&data.op==='fire'&&Date.now()<armed){disarm();run('start')}
+}
+$('strike').onclick=()=>{if(Date.now()<armed){gong();channel.postMessage({op:'fire',room})}disarm()}
+$('arm').onclick=()=>{
+ if(Date.now()<armed)disarm()
+ else{armed=Date.now()+60000;channel.postMessage({op:'arm',room})}
+ render()
 }
 function gong(){
  try{
@@ -29,7 +49,7 @@ function gong(){
 }
 function qr(){
  const base=location.href.split('#')[0]
- $('mod').href=base+'#review='+room
+ $('endMod').href=$('mod').href=base+'#review='+room+(channel?'&pair='+pair:'')
  const q=new QR(0,0);q.addData(base+'#join='+room);q.make()
  const c=document.querySelector('canvas'),n=q.getModuleCount(),ctx=c.getContext('2d')
  c.height=c.width=(n+8)*8;ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.width);ctx.fillStyle='black'
@@ -52,26 +72,28 @@ async function run(op,extra){
  if(busy){if(op)pending=[op,extra];return}
  clearTimeout(timer);busy=true
  try{
- if(op==='new'){
- room=(await request('new')).code;history.replaceState(null,'','#room='+room);op='stage'
+ if(op==='fresh'){
+ room=(await request('fresh')).code;history.replaceState(null,'','#review='+room+(pair?'&pair='+pair:''));op='stage';seen=''
  }
- if(host&&!active)qr()
+ if(mod&&!room)room=(await request('wall')).code
  const racing=student&&state?.start&&!state.result&&remaining()>0&&remaining()<=15000
- const x=await request(op||(student?racing&&taps>state.me.taps?'tap':'state':'stage'),op?extra:{count:taps,round})
+ const x=await request(op||(student?racing&&taps>state.me.taps?'tap':'state':host?'wall':'stage'),op?extra:{count:taps,round})
+ if(host&&(!active||room!==x.code)){room=x.code;disarm();qr();cursor=0}
  active=true;$('key').value='';$('notice').textContent=''
  if(x.round!==round){round=x.round;taps=0}
  state=x;taps=Math.max(taps,x.me.taps||0);render()
- }catch(e){$('notice').textContent=e.message;if(!active&&!student)show('login')}
+ }catch(e){$('notice').textContent=e.message;if(!active&&mod)show('login')}
  finally{
  busy=false
  if(pending){const next=pending;pending=null;run(...next)}
- else if((active||student)&&(!state?.result||state.result==='tie'))timer=setTimeout(()=>run(),state?.start&&!state?.result?(student?300:220):mod?2000:student?1600:1100)
+ else if(host||(active||student)&&(!state?.result||state.result==='tie'))timer=setTimeout(()=>run(),state?.result?3000:state?.start?(student?300:220):mod?2000:student?1600:1100)
  }
 }
-$('login').onsubmit=e=>{e.preventDefault();if(busy)return;key=$('key').value.trim();run(room?'stage':'new')}
+$('login').onsubmit=e=>{e.preventDefault();if(busy)return;key=$('key').value.trim();run('stage')}
 for(const h of ['T','K'])$('team'+h).onclick=()=>run('join',{house:h})
 $('send').onsubmit=e=>{e.preventDefault();run('wish',{wish:$('wish').value})}
-$('go').onclick=()=>{gong();run('start')}
+$('go').onclick=()=>{disarm();gong();run('start')}
+$('fresh').onclick=()=>{if(confirm('Start a new room with a new QR code? 新建活动并更换二维码？'))run('fresh')}
 $('retry').onclick=()=>run('retry')
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 const remaining=()=>state.start+15000-Date.now()-offset
@@ -115,20 +137,29 @@ function render(){
  $('prize').textContent=prize?'“'+prize+'”':''
  $('lucky').textContent=winner?'大奖 · Grand prize #'+winner:''
  $('mine').textContent=me.id?(winner===me.id?'恭喜！请出示此页领奖 · Show this screen to claim your prize!':'你的号码 · Your ticket #'+me.id):''
- $('retry').hidden=!host||result!=='tie'
+ $('retry').hidden=!mod||result!=='tie';$('fresh').hidden=!mod;$('endNav').hidden=!host
  }else if(start){
  $('board').hidden=student
+ if(host&&previous!=='race')disarm()
  if(b){
  $('left').textContent='太行 '+b.ts;$('right').textContent=b.ks+' 昆仑'
+ const lead=(b.ks-b.ts)/Math.max(8,b.ts+b.ks)
+ $('pull').style.transform='translateX('+(lead*10)+'%)'
  $('bar').style.width=(b.ts+b.ks?100*b.ts/(b.ts+b.ks):50)+'%'
  }
  tick()
- }else if(mod)review(b.wishes)
- else if(host){
+ }else if(mod||host){
  approved=b.wishes.filter(w=>w.ok)
- const ok=h=>approved.filter(w=>w.h===h).length
- $('stats').textContent='太行 '+b.T+' 人 / '+ok('T')+' 愿　✦　昆仑 '+b.K+' 人 / '+ok('K')+' 愿　·　待审核 '+(b.wishes.length-approved.length)
- $('go').disabled=!ok('T')||!ok('K');$('go').nextElementSibling.textContent=$('go').disabled?'每院至少一条已审核心愿 · Approve a wish per house to unlock':'校长鸣锣 · Freeze & start'
+ const ok=h=>approved.filter(w=>w.h===h).length;
+ $(mod?'statsMod':'stats').textContent='太行 '+b.T+' 人 / '+ok('T')+' 愿　✦　昆仑 '+b.K+' 人 / '+ok('K')+' 愿'+(mod?'　·　待审核 '+(b.wishes.length-approved.length):'')
+ if(mod){
+  const locked=!ok('T')||!ok('K')
+  $('go').disabled=$('arm').disabled=locked
+  $('arm').hidden=!channel
+  $('arm').textContent=Date.now()<armed?'关闭铜锣 · Disable gong':'启用大屏铜锣 · Enable gong'
+  $('ready').textContent=locked?'每院至少一条心愿 · Approve one wish per house':Date.now()<armed?'大屏已就绪 · Switch to the original wall. Keep this tab open for 60s.':'鸣锣后封盘 · Starting freezes entries'
+  review(b.wishes)
+ }
  for(const el of document.querySelectorAll('.bullet'))if(!approved.some(w=>w.id===Number(el.dataset.id)))el.remove()
  }else if(me.id){
  $('badge').textContent=team(me.house)+' · #'+me.id;$('send').hidden=me.sent
@@ -144,4 +175,4 @@ setInterval(()=>{
  const distance=wall.clientWidth+el.offsetWidth
  el.animate([{transform:'translateX(0)'},{transform:'translateX(-'+distance+'px)'}],{duration:distance/wall.clientWidth*11500}).onfinish=()=>el.remove()
 },1350)
-if(student)run()
+if(!mod)run()

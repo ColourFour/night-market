@@ -50,10 +50,10 @@ small{letter-spacing:.08em}h1{font-size:7vw}
 <small>TAIHANG  ✦  2027  ✦  KUNLUN</small>
 <h1>新年好运转盘</h1>
 <nav><select id="mode" aria-label="House"><option value="both">太行 × 昆仑 · Both houses</option><option value="T">太行 · Taihang</option><option value="K">昆仑 · Kunlun</option></select><button id="sound">声音 On</button></nav>
-<button id="wheel" aria-label="敲响昆仑祈福锣，转动转盘 Spin"><canvas width="2000" height="2000"></canvas><span id="gong">福<small>SPIN</small></span></button>
+<button id="wheel" aria-label="转动好运转盘 Spin"><canvas width="2000" height="2000"></canvas><span id="gong">福<small>SPIN</small></span></button>
 <div id="info" role="status"></div>
-<nav><button id="edit" class="gold">编辑名单 · Rosters</button><button id="last" hidden>查看卷轴 · Results</button><a href="live.html">心愿弹幕 · Live race</a><a href="./">报名 · Sign up</a></nav>
-<small>敲响昆仑祈福锣  ·  TAP THE GONG TO SPIN</small>
+<nav><button id="edit" class="gold">编辑名单 · Rosters</button><button id="last" hidden>查看卷轴 · Results</button><a href="live.html" style="background:#862011;border-color:#ffe299">心愿弹幕 · Wish Wall</a><a href="./">报名 · Sign up</a></nav>
+<small>轻点福字  ·  TAP 福 TO SPIN</small>
 </main>
 <dialog id="editor"><h2>学院名单 · House rosters</h2>
 <p>每行一人，可增删或粘贴。仅保存在此标签页，不影响报名。<br>Paste one name per line. Add or delete lines to edit. This tab only. Sign-ups stay unchanged.</p>
@@ -109,13 +109,13 @@ function shuffle(a){
  }return a
 }
 $('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'静音 Off':'声音 On';if(audio&&muted){audio.close();audio=null}}
-function ring(big){
+function tickSound(){
  if(!audio||muted)return
  const t=audio.currentTime
- ;(big?[128,186,271,362,545,819,1132,1642]:[760,1420]).forEach((hz,i)=>{
- const osc=audio.createOscillator(),g=audio.createGain(),d=big?3.5/(1+i*.25):.055
+ ;[760,1420].forEach((hz,i)=>{
+ const osc=audio.createOscillator(),g=audio.createGain(),d=.055
  osc.frequency.value=hz*1.09;osc.frequency.exponentialRampToValueAtTime(hz,t+d*.25)
- g.gain.value=.0001;g.gain.exponentialRampToValueAtTime((big?.18:.045)/(1+i*.4),t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+d)
+ g.gain.value=.0001;g.gain.exponentialRampToValueAtTime(.045/(1+i*.4),t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+d)
  osc.connect(g).connect(audio.destination);osc.start();osc.stop(t+d)
  })
 }
@@ -142,16 +142,16 @@ wheel.onclick=()=>{
  if(!state.demo&&state.results[state.mode]&&!confirm('重新抽签将覆盖本组结果。Replace this draw?'))return
  const loop=shuffle(names.slice()),end=2520-360*names.indexOf(loop[0])/names.length
  busy=true;mode.disabled=$('edit').disabled=$('last').disabled=true
- try{if(!muted){audio??=new AudioContext();audio.resume();ring(true)}}catch{}
+ try{if(!muted){audio??=new AudioContext();audio.resume();}}catch{}
  const initial=Number(canvas.style.transform.match(/[0-9.]+/)?.[0]||0)%360;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,start=performance.now(),duration=reduced?200:5100
  let tick=-1
  function frame(now){
  const t=Math.min(1,Math.max(0,(now-start)/duration)),angle=initial+(end-initial)*(1-(1-t)**3)
  canvas.style.transform='rotate('+(reduced?end:angle)+'deg)'
  const k=Math.floor(angle/22.5)
- if(!reduced&&tick!==k){tick=k;ring(false)}
+ if(!reduced&&tick!==k){tick=k;tickSound()}
  if(t<1)return requestAnimationFrame(frame)
- state.results[state.mode]=loop;persist();ring(true);$('gong').classList.add('hit')
+ state.results[state.mode]=loop;persist();$('gong').classList.add('hit')
  setTimeout(()=>{
  $('gong').classList.remove('hit');busy=mode.disabled=$('edit').disabled=$('last').disabled=false;$('last').hidden=false;reveal()
  if(!reduced)for(let i=0;i<68;i++){
