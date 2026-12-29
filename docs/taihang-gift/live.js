@@ -62,26 +62,21 @@ function celebrate(sound=true){
  if(!sound)return
  try{
   ac??=new AudioContext();ac.resume()
-  const t=ac.currentTime+.015,master=ac.createGain()
-  master.gain.value=.56;master.connect(ac.destination)
-  const noise=ac.createBuffer(1,Math.ceil(ac.sampleRate*.6),ac.sampleRate),samples=noise.getChannelData(0)
-  for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
-  function puff(delay,duration,hz,level){
-   const src=ac.createBufferSource(),filter=ac.createBiquadFilter(),env=ac.createGain(),at=t+delay
-   src.buffer=noise;filter.type='bandpass';filter.frequency.value=hz;filter.Q.value=.75
-   env.gain.setValueAtTime(.0001,at);env.gain.exponentialRampToValueAtTime(level,at+.003);env.gain.exponentialRampToValueAtTime(.0001,at+duration)
-   src.connect(filter).connect(env).connect(master);src.start(at,Math.random()*.04);src.stop(at+duration)
+  const start=ac.currentTime+.012
+  // Short rising air-bubble transients with no resonant tail.
+  for(const [offset,hz,volume] of [[0,570,.15],[.088,780,.115],[.204,660,.13]]){
+   const at=start+offset,osc=ac.createOscillator(),gain=ac.createGain()
+   osc.type='sine'
+   osc.frequency.setValueAtTime(hz,at)
+   osc.frequency.exponentialRampToValueAtTime(hz*2.15,at+.031)
+   gain.gain.setValueAtTime(0,at)
+   gain.gain.linearRampToValueAtTime(volume,at+.004)
+   gain.gain.exponentialRampToValueAtTime(.0001,at+.048)
+   gain.gain.linearRampToValueAtTime(0,at+.052)
+   osc.connect(gain).connect(ac.destination)
+   osc.onended=()=>{osc.disconnect();gain.disconnect()}
+   osc.start(at);osc.stop(at+.053)
   }
-  function pop(delay,hz,end,duration,level){
-   const osc=ac.createOscillator(),env=ac.createGain(),at=t+delay
-   osc.frequency.setValueAtTime(hz,at);osc.frequency.exponentialRampToValueAtTime(end,at+duration*.68)
-   env.gain.setValueAtTime(.0001,at);env.gain.exponentialRampToValueAtTime(level,at+.004);env.gain.exponentialRampToValueAtTime(.0001,at+duration)
-   osc.connect(env).connect(master);osc.start(at);osc.stop(at+duration)
-  }
-  pop(0,360,86,.155,.76);puff(0,.13,1100,.85);puff(.04,.54,4500,.32)
-  for(let i=0;i<38;i++)puff(.065+Math.random()*.86,.024+Math.random()*.056,2300+Math.random()*5100,.075+Math.random()*.14)
-  for(let i=0;i<8;i++){const f=470+i*90+Math.random()*210;pop(.08+i*.081+Math.random()*.045,f,f*1.85,.14,.19-i*.013)}
-  setTimeout(()=>master.disconnect(),1500)
  }catch{}
 }
 function qr(){
@@ -211,8 +206,8 @@ function render(){
   const locked=!ok('T')||!ok('K')
   $('go').disabled=$('arm').disabled=locked
   $('arm').hidden=!channel
-  $('arm').textContent=Date.now()<armed?'关闭铜锣 · Disable gong':'启用大屏铜锣 · Enable gong'
-  $('ready').textContent=locked?'每院至少一条心愿 · One sign-up per house required':Date.now()<armed?'大屏已就绪 · Switch to the original wall. Keep this tab open for 60s.':'鸣锣后封盘 · Starting freezes entries'
+  $('arm').textContent=Date.now()<armed?'关闭大屏按钮 · Disable End':'启用大屏按钮 · Enable End'
+  $('ready').textContent=locked?'每院至少一条心愿 · One sign-up per house required':Date.now()<armed?'大屏已就绪 · Switch to the original wall. Keep this tab open for 60s.':'点击结束后停止报名 · Starting freezes entries'
   review(state.entries||[])
  }
  for(const el of document.querySelectorAll('.bubble'))if(!approved.some(w=>w.id===Number(el.dataset.id)))el.remove()
