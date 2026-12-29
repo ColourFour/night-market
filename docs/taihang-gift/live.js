@@ -119,7 +119,7 @@ async function run(op,extra){
  if(host&&(!active||room!==x.code)){paired=[];drawKey="";room=x.code;disarm();qr();cursor=0}
  active=true;$('key').value='';$('notice').textContent=''
  if(x.round!==round){round=x.round;taps=0}
- state=x;taps=Math.max(taps,x.me.taps||0);render()
+ state=x;taps=Math.max(taps,x.me.taps||0);if(op==='retry'&&!x.start&&!x.result){pending=['start',{}];return}render()
  }catch(e){$('notice').textContent=e.message;if(!active&&mod)show('login')}
  finally{
  busy=false
@@ -141,7 +141,10 @@ $('send').onsubmit=e=>{
 $('go').onclick=()=>{disarm();celebrate();run('start')}
 $('fresh').onclick=()=>{if(confirm('Start a new room with a new QR code? 新建活动并更换二维码？'))run('fresh')}
 $('retry').onclick=()=>run('retry')
-$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+$('full').hidden=!host||!document.fullscreenEnabled
+$('full').onclick=async()=>{
+ try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('notice').textContent='Fullscreen unavailable'}
+}
 const remaining=()=>state.start+15000-Date.now()-offset
 let lastTap=0
 $('tap').onpointerdown=e=>{
@@ -364,7 +367,13 @@ function rehearse(){
  state={me:{},board:b,start:null,result:null,entries:b.wishes}
  $('demoFlag').hidden=false
  $('again').hidden=false
- $('again').onclick=()=>location.reload()
+ $('again').onclick=()=>{
+  if(!state.result)return
+  animation?.cancel();animation=null;drawKey='';spun=false
+  b.ts=b.ks=0
+  Object.assign(state,{start:null,result:null,winner:null,prize:null})
+  beginRace(0)
+ }
  $('scan').textContent='彩排 · Demo QR'
  $('hint').textContent='结束报名，开始拔河 · Press END to begin the race'
  $('strike').innerHTML='结束<br>END';$('strike').hidden=false
@@ -378,10 +387,13 @@ function rehearse(){
  for(const h of ['T','K'])$('boost'+h).onclick=()=>{
   if(remaining()<=15000&&remaining()>0&&!state.result){b[h==='T'?'ts':'ks']++;render()}
  }
- $('strike').onclick=()=>{
+ $('strike').onclick=()=>beginRace(6000)
+ function beginRace(delay){
   if(state.start)return
-  clearInterval(arrivals);celebrate()
-  state.start=Date.now()+6000;render()
+  clearInterval(arrivals)
+  if(delay)celebrate()
+  state.start=Date.now()+delay;render()
+  $('demoTaps').hidden=delay>0
   const bias=Math.random()<.5?-1:1
   const race=setInterval(()=>{
    const t=remaining()
