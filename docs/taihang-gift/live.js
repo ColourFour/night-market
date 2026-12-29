@@ -19,7 +19,7 @@ function disarm(){
  if(mod)channel?.postMessage({op:'off',room})
 }
 if(channel)channel.onmessage=({data})=>{
- if(data.room!==room||!state)return
+ if(data.room!==room||!state||previous==='scores')return
  if(data.op==='needList'&&mod&&state.result){present();return}
  if(data.op==='replay'&&mod&&state.result&&data.round===round){run('retry',{round});return}
  if(data.op==='wheel'&&host&&state.result===data.side){
@@ -157,6 +157,7 @@ function positionRope(taihang,kunlun){
 }
 window.addEventListener('resize',()=>{if(state?.board&&!$('race').hidden)positionRope(state.board.ts,state.board.ks)})
 function tick(){
+ if(previous==='scores'&&Date.now()>=scoreUntil){render();return}
  if(!state?.start||state.result)return
  const t=remaining(),waiting=t>15000
  $('duel').classList.toggle('pulling',!waiting&&t>0&&!student)
@@ -179,8 +180,37 @@ function review(wishes){
  }
  if(!wishes.length)q.textContent='等待心愿 · Waiting for wishes'
 }
+let scoreRound='', scoreUntil=0
+function showTotals(board){
+ for(const [h,k] of [['T','ts'],['K','ks']]){
+  const value=board?.[k]
+  const el=$('total'+h)
+  el.textContent=value==null?'…':Number(value).toLocaleString('en-US')
+  el.style.fontSize=value>=10000?'min(6.4vw,10vh)':''
+ }
+}
 function render(){
  const {me,board:b,start,result,winner,prize}=state
+ const id=room+'-'+round+'-'+start
+ if(result&&scoreRound!==id){
+  scoreRound=id
+  scoreUntil=winner?0:Math.min(Date.now()+7000,start+22000-offset)
+  showTotals(b)
+  if(student&&!b&&scoreUntil>Date.now()){
+   request('wall').then(x=>{
+    if(x.code===room&&x.round===round&&x.start===start&&scoreRound===id)showTotals(x.board)
+   }).catch(()=>{})
+  }
+ }
+ if(result&&Date.now()<scoreUntil){
+  if(previous!=='scores'){
+   show('scores');previous='scores';$('fresh').hidden=true
+   $('title').textContent='拔河成绩 · Final scores'
+   $('scores').dataset.side=result
+   $('champion').textContent=result==='tie'?'平局 · Tie':team(result)+' 胜出 · Wins!'
+  }
+  return
+ }
  const phase=result?'final':start?'race':mod?'moderate':host?'stage':me.id?'player':'join'
  show(phase)
  $('fresh').hidden=!mod
