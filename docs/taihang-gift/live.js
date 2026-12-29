@@ -382,7 +382,6 @@ function rehearse(){
   beginRace(25000)
  }
  $('scan').textContent='彩排 · Demo QR'
- $('hint').textContent='结束报名，倒计时25秒 · Press END for the 25s countdown'
  $('strike').innerHTML='结束<br>END';$('strike').hidden=false
  qr()
  function arrive(){
