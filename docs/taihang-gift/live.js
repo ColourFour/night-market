@@ -31,27 +31,57 @@ if(channel)channel.onmessage=({data})=>{
   if(data.op==='arm'){armed=Date.now()+60000;setTimeout(()=>{if(Date.now()>=armed)disarm()},60100)}
  }else if(mod&&data.op==='fire'&&Date.now()<armed){disarm();run('start')}
 }
-$('strike').onclick=()=>{if(Date.now()<armed){gong();channel.postMessage({op:'fire',room})}disarm()}
+$('strike').onclick=()=>{if(Date.now()<armed){celebrate();channel.postMessage({op:'fire',room})}disarm()}
 $('arm').onclick=()=>{
  if(Date.now()<armed)disarm()
  else{armed=Date.now()+60000;channel.postMessage({op:'arm',room})}
  render()
 }
-function gong(){
+let celebratedAt=-Infinity
+function celebrate(sound=true){
+ if(performance.now()-celebratedAt<4000)return
+ celebratedAt=performance.now()
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  const layer=document.createElement('div')
+  layer.style.cssText='position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:99'
+  document.body.append(layer)
+  for(let i=0;i<116;i++){
+   const side=i%2?1:-1, travel=side*(12+Math.random()*68),peak=40+Math.random()*63
+   const paper=document.createElement('i')
+   paper.style.cssText='position:absolute;top:79%;left:'+(side>0?0:100)+'%;width:clamp(5px,.68vw,14px);height:clamp(9px,1.18vw,24px);background:'+['#ffdb54','#fff4c0','#ff5965','#7cdcff','#ff9c37'][i%5]
+   layer.append(paper)
+   const frames=[]
+   for(let k=0;k<=28;k++){
+    const t=k/28,x=travel*(1-Math.pow(1-t,2.5))+1.5*Math.sin(i+t*14),y=-4*peak*t*(1-t)+29*t*t
+    frames.push({transform:'translate('+x+'vw,'+y+'vh) rotate('+(i+t*740*side)+'deg) rotateX('+(t*1350+i)+'deg)',opacity:Math.min(1,(1-t)*5)})
+   }
+   paper.animate(frames,{duration:1350+Math.random()*880,delay:Math.random()*120,fill:'both'})
+  }
+  setTimeout(()=>layer.remove(),2500)
+ }
+ if(!sound)return
  try{
- ac??=new AudioContext();ac.resume()
- function ring(big){
- if(!ac)return
- const t=ac.currentTime
- ;(big?[128,186,271,362,545,819,1132,1642]:[760,1420]).forEach((hz,i)=>{
- const osc=ac.createOscillator(),g=ac.createGain(),d=big?3.5/(1+i*.25):.055
- osc.frequency.value=hz*1.09;osc.frequency.exponentialRampToValueAtTime(hz,t+d*.25)
- g.gain.value=.0001;g.gain.exponentialRampToValueAtTime((big?.18:.045)/(1+i*.4),t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+d)
- osc.connect(g).connect(ac.destination);osc.start();osc.stop(t+d)
- })
-}
-
- ring(true)
+  ac??=new AudioContext();ac.resume()
+  const t=ac.currentTime+.015,master=ac.createGain()
+  master.gain.value=.56;master.connect(ac.destination)
+  const noise=ac.createBuffer(1,Math.ceil(ac.sampleRate*.6),ac.sampleRate),samples=noise.getChannelData(0)
+  for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
+  function puff(delay,duration,hz,level){
+   const src=ac.createBufferSource(),filter=ac.createBiquadFilter(),env=ac.createGain(),at=t+delay
+   src.buffer=noise;filter.type='bandpass';filter.frequency.value=hz;filter.Q.value=.75
+   env.gain.setValueAtTime(.0001,at);env.gain.exponentialRampToValueAtTime(level,at+.003);env.gain.exponentialRampToValueAtTime(.0001,at+duration)
+   src.connect(filter).connect(env).connect(master);src.start(at,Math.random()*.04);src.stop(at+duration)
+  }
+  function pop(delay,hz,end,duration,level){
+   const osc=ac.createOscillator(),env=ac.createGain(),at=t+delay
+   osc.frequency.setValueAtTime(hz,at);osc.frequency.exponentialRampToValueAtTime(end,at+duration*.68)
+   env.gain.setValueAtTime(.0001,at);env.gain.exponentialRampToValueAtTime(level,at+.004);env.gain.exponentialRampToValueAtTime(.0001,at+duration)
+   osc.connect(env).connect(master);osc.start(at);osc.stop(at+duration)
+  }
+  pop(0,360,86,.155,.76);puff(0,.13,1100,.85);puff(.04,.54,4500,.32)
+  for(let i=0;i<38;i++)puff(.065+Math.random()*.86,.024+Math.random()*.056,2300+Math.random()*5100,.075+Math.random()*.14)
+  for(let i=0;i<8;i++){const f=470+i*90+Math.random()*210;pop(.08+i*.081+Math.random()*.045,f,f*1.85,.14,.19-i*.013)}
+  setTimeout(()=>master.disconnect(),1500)
  }catch{}
 }
 function qr(){
@@ -108,7 +138,7 @@ $('send').onsubmit=e=>{
  if(demo){state.me.sent=state.me.ok=true;render();$('status').textContent='模拟报名成功 · Preview only, no data saved';return}
  run('wish',data)
 }
-$('go').onclick=()=>{disarm();gong();run('start')}
+$('go').onclick=()=>{disarm();celebrate();run('start')}
 $('fresh').onclick=()=>{if(confirm('Start a new room with a new QR code? 新建活动并更换二维码？'))run('fresh')}
 $('retry').onclick=()=>run('retry')
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
@@ -154,7 +184,7 @@ function render(){
   $('retry').hidden=!mod||result!=='tie';$('fresh').hidden=!mod;$('endNav').hidden=!host
  }else if(start){
  $('board').hidden=student
- if(host&&previous!=='race')disarm()
+ if(host&&previous!=='race'){disarm();if(previous==='stage'&&remaining()>15000&&!demo)celebrate(false)}
  if(b){
  $('left').textContent='太行 '+b.ts;$('right').textContent=b.ks+' 昆仑'
  const lead=(b.ks-b.ts)/Math.max(8,b.ts+b.ks)
@@ -350,7 +380,7 @@ function rehearse(){
  }
  $('strike').onclick=()=>{
   if(state.start)return
-  clearInterval(arrivals);gong()
+  clearInterval(arrivals);celebrate()
   state.start=Date.now()+6000;render()
   const bias=Math.random()<.5?-1:1
   const race=setInterval(()=>{
