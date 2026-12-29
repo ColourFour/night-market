@@ -1,0 +1,167 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>好运转盘 · Taihang × Kunlun 2027</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#420408 url(art.jpg) center/100% 100% fixed no-repeat;color:#ffdf9a;text-align:center;font:15px system-ui}
+main{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6svh;padding:18px 8px;background:linear-gradient(#21000344,transparent 32%,transparent 74%,#200002bb)}
+h1,h2{font-family:Georgia,'Songti SC',serif;margin:0}h1{font-size:clamp(36px,6svh,76px);letter-spacing:.15em;text-indent:.15em;text-shadow:0 3px 9px #350000}
+small{letter-spacing:.18em;font: bold clamp(10px,1.5svh,16px) Georgia;letter-spacing:.18em}
+button,a,select{font:inherit;color:inherit;cursor:pointer;text-decoration:none;background:#41050ae6;border:1px solid #c08b49;border-radius:99px;padding:8px 16px}
+button:hover,a:hover,select:hover{border-color:#fff3cf;box-shadow:0 0 20px #ffc65055}
+nav{display:flex;gap:7px;flex-wrap:wrap;justify-content:center}
+#wheel{width:min(54svh,49vw);aspect-ratio:1;border:0;position:relative;padding:0;background:radial-gradient(#c04422,#570007 65%,#ebba66 66%,#6b2307 68%,#ffda82 70%);box-shadow:0 0 0 2px #f6c469,0 0 0 6px #781910,0 0 0 7px #c48339,0 8px 42px #270000;isolation:isolate;margin:12px}
+canvas{width:100%;display:block}
+#wheel:after{content:'';position:absolute;top:-10px;left:45%;width:10%;height:12%;background:linear-gradient(90deg,#ba681d,#fff6ac 50%,#c67320 51%,#ffe89e);clip-path:polygon(0 15%,50% 0,100% 15%,50% 100%)}
+#gong{position:absolute;inset:35%;border-radius:50%;display:grid;align-content:center;background:radial-gradient(circle,#ffd988 12%,#ac631a 46%,#ffdc83 51%,#985015 57%,#f8d385 61%,#683112 66%,#e7aa49 69%);color:#5a1306;box-shadow:0 4px 14px #330000;line-height:1;font:bold min(5svh,5vw) Georgia}
+#gong small{font-size:.32em}
+#info{background:#350409db;padding:6px 14px;border-radius:20px}
+dialog{background:#380409;color:inherit;border:1px solid #deaa60;width:min(610px,95vw);padding:24px;border-radius:14px}
+dialog::backdrop{background:#220000a6;backdrop-filter:blur(4px)}
+textarea{width:100%;height:35svh;border:1px solid #ba8a53;border-radius:6px;background:#fff3da;color:#480906;padding:12px;font:16px/1.6 system-ui}
+section{display:flex;gap:12px;margin-bottom:16px}label{flex:1;min-width:0}
+.gold{background:linear-gradient(#ffe2a0,#d9a048);color:#51080a;font-weight:bold}
+#result{overflow:visible;background:none;border:0;padding:0;width:min(54vw,720px)}
+article{background:linear-gradient(90deg,#c58a47,#fff1ca 7%,#fff5db 50%,#fff1ca 93%,#c58a47);color:#630e0a;padding:22px 7%;border-block:5px double #a26724}
+#pairs{overflow:auto;max-height:47svh}
+.row{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;padding:9px;border-bottom:1px solid #bf854552;font:bold clamp(15px,2.4svh,26px) Georgia;overflow-wrap:anywhere}
+.row span:first-child{text-align:right}.row span:last-child{text-align:left}
+aside{position:absolute;top:0;bottom:0;width:18px;background:linear-gradient(90deg,#591407,#df9644,#73240c,#340200);border-block:12px solid #ffd272;left:-9px}
+aside:last-child{left:auto;right:-9px}
+aside:before{content:'';position:absolute;top:40%;right:100%;width:min(20vw,280px);aspect-ratio:1;border:3px solid #e7bd69;border-radius:50%;background:url(art.jpg) 0 48%/375% auto;transform:translateY(-50%);box-shadow:0 0 40px #f7933866}
+aside:last-child:before{left:100%;background-position:100% 48%}
+@keyframes open{from{clip-path:inset(0 50%)}to{clip-path:inset(0)}}
+@keyframes pull{from{transform:translateX(var(--from))}}
+@keyframes hit{50%{transform:scale(1.26);filter:brightness(1.6)}}
+@media(prefers-reduced-motion:no-preference){
+[open] article{animation:open 1.35s ease-in-out}
+[open] aside{--from:calc(50 * var(--width));animation:pull 1.35s ease-in-out}
+[open] aside:last-child{--from:calc(-50 * var(--width))}
+.hit{animation:hit .5s}
+}
+@media(max-aspect-ratio:1/1){
+body{background-size:100% auto;background-position:center top}
+main{justify-content:flex-start;padding-top:13vw;gap:2svh}
+#wheel{width:min(84vw,49svh)}#gong{font-size:min(9vw,5svh)}
+#result{width:90vw}aside:before{top:-6%;width:17vw;right:-16vw}aside:last-child:before{left:-16vw}
+button,a,select{font-size:13px;padding:9px}
+small{letter-spacing:.08em}h1{font-size:7vw}
+}
+</style>
+<main>
+<small>TAIHANG  ✦  2027  ✦  KUNLUN</small>
+<h1>新年好运转盘</h1>
+<nav><select id="mode" aria-label="House"><option value="both">太行 × 昆仑 · Both houses</option><option value="T">太行 · Taihang</option><option value="K">昆仑 · Kunlun</option></select><button id="sound">声音 On</button></nav>
+<button id="wheel" aria-label="敲响昆仑祈福锣，转动转盘 Spin"><canvas width="2000" height="2000"></canvas><span id="gong">福<small>SPIN</small></span></button>
+<div id="info" role="status"></div>
+<nav><button id="edit" class="gold">编辑名单 · Rosters</button><button id="last" hidden>查看卷轴 · Results</button><a href="./">报名 · Sign up</a></nav>
+<small>敲响昆仑祈福锣  ·  TAP THE GONG TO SPIN</small>
+</main>
+<dialog id="editor"><h2>学院名单 · House rosters</h2>
+<p>每行一人，可增删或粘贴。仅保存在此标签页，不影响报名。<br>Paste one name per line. Add or delete lines to edit. This tab only. Sign-ups stay unchanged.</p>
+<section><label>太行 Taihang<textarea id="T" placeholder="Taihang"></textarea></label><label>昆仑 Kunlun<textarea id="K" placeholder="Kunlun"></textarea></label></section>
+<nav><button id="cancel">取消 Cancel</button><button id="demo">彩排 Demo</button><button id="save" class="gold">保存 Use lists</button></nav></dialog>
+<dialog id="result"><aside></aside><article><small id="caption"></small><h2>福礼相传 · Gift Loop</h2><p>送礼人 Giver → 收礼人 Recipient</p><div id="pairs"></div><p>岁岁平安 ✦ 万事如意</p><nav><button id="download" class="gold">保存 Save .txt</button><button id="closeScroll" style="color:#ffe3a3">返回 Back</button></nav></article><aside></aside></dialog>
+<script>
+const $=id=>document.getElementById(id), wheel=$('wheel'), mode=$('mode'),canvas=wheel.querySelector('canvas'),ctx=canvas.getContext('2d')
+const samples={T:'云杉 星河 明月 松风 飞雪 星辰 青竹 朝霞'.split(' '),K:'长安 锦鲤 瑞雪 金玉 春晓 如意 迎春 福星'.split(' ')}
+let state={lists:{T:[],K:[]},demo:true,results:{},mode:'both'}, names=[],busy=false,muted=false,audio
+try{state=JSON.parse(sessionStorage.gala27)||state}catch{}
+function persist(){try{sessionStorage.gala27=JSON.stringify(state)}catch{}}
+mode.value=state.mode
+function render(){
+ persist()
+ const lists=state.demo?samples:state.lists
+ names=['T','K'].filter(h=>state.mode==='both'||h===state.mode).flatMap(h=>lists[h].map(n=>state.mode==='both'?n+' · '+(h==='T'?'太':'昆'):n))
+ $('info').textContent=(state.demo?'彩排 · DEMO':'本机名单 · LOCAL')+'  ✦  '+names.length+' 人'+(names.length<2?' · 至少两人 / Need 2+':'')
+ $('last').hidden=!state.results[state.mode]
+ canvas.style.transform='';ctx.setTransform(1,0,0,1,1000,1000);ctx.clearRect(-1000,-1000,2000,2000)
+ let step=2*Math.PI/names.length
+ names.forEach((n,i)=>{
+ ctx.save();ctx.rotate(i*step-Math.PI/2)
+ ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,908,-step/2,step/2);ctx.closePath()
+ ctx.fillStyle=['#8c151b','#b9301e','#63101a','#ab251b'][i%4];ctx.fill();ctx.strokeStyle='#eba854';ctx.lineWidth=3;ctx.stroke()
+ ctx.fillStyle='#fff0bd';ctx.font='bold '+Math.min(76,step*365)+'px Georgia';ctx.textBaseline='middle';ctx.textAlign='center'
+ ctx.translate(600,0);if(Math.sin(step*i)<0)ctx.rotate(Math.PI)
+ ctx.fillText(n,0,0,525);ctx.restore()
+ })
+ for(let i=0;i<88;i++){ctx.rotate(Math.PI/44);ctx.fillStyle=i%2?'#ffc76c':'#fff3ae';ctx.beginPath();ctx.arc(956,0,i%2?6:13,0,7);ctx.fill()}
+}
+mode.onchange=()=>{state.mode=mode.value;render()}
+$('edit').onclick=()=>{for(let h of ['T','K'])$(h).value=state.lists[h].join('\n');$('editor').showModal()}
+$('cancel').onclick=()=>$('editor').close()
+$('demo').onclick=()=>{if(!state.demo){state.demo=true;state.results={}}$('editor').close();render()}
+$('save').onclick=()=>{
+ let lists={}
+ for(let h of ['T','K']){
+ let a=$(h).value.split(/[\n,，、]+/).map(n=>n.trim()).filter(Boolean)
+ if(new Set(a.map(n=>n.normalize().toLowerCase())).size!==a.length)return alert('重名请加班级 · Add initials or class to duplicate names in '+h)
+ lists[h]=a
+ }
+ if(!lists.T.length&&!lists.K.length)return alert('请添加名字 · Add names first')
+ if(!state.demo&&Object.keys(state.results).length&&!confirm('更新名单会清除抽签结果。Clear previous results?'))return
+ state.lists=lists;state.demo=false;state.results={}
+ mode.value=state.mode=lists.T.length&&lists.K.length?'both':lists.T.length?'T':'K'
+ $('editor').close();render()
+}
+function shuffle(a){
+ for(let i=a.length-1;i>0;i--){
+ let x;do{x=crypto.getRandomValues(new Uint32Array(1))[0]}while(x>=4294967296-4294967296%(i+1))
+ let j=x%(i+1);[a[i],a[j]]=[a[j],a[i]]
+ }return a
+}
+$('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'静音 Off':'声音 On';if(audio&&muted){audio.close();audio=null}}
+function ring(big){
+ if(!audio||muted)return
+ const t=audio.currentTime
+ ;(big?[128,186,271,362,545,819,1132,1642]:[760,1420]).forEach((hz,i)=>{
+ const osc=audio.createOscillator(),g=audio.createGain(),d=big?3.5/(1+i*.25):.055
+ osc.frequency.value=hz*1.09;osc.frequency.exponentialRampToValueAtTime(hz,t+d*.25)
+ g.gain.value=.0001;g.gain.exponentialRampToValueAtTime((big?.18:.045)/(1+i*.4),t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+d)
+ osc.connect(g).connect(audio.destination);osc.start();osc.stop(t+d)
+ })
+}
+function reveal(){
+ const loop=state.results[state.mode],box=$('pairs')
+ $('caption').textContent=(state.demo?'DEMO · 彩排':'2027')+' · '+mode.selectedOptions[0].text
+ box.replaceChildren()
+ loop.forEach((n,i)=>{
+ const row=document.createElement('div');row.className='row'
+ for(let v of [n,'→',loop[(i+1)%loop.length]]){let s=document.createElement('span');s.textContent=v;row.append(s)}
+ box.append(row)
+ })
+ $('result').showModal();$('result').style.setProperty('--width',$('result').offsetWidth/100+'px');box.scrollTop=0
+}
+$('last').onclick=reveal
+$('closeScroll').onclick=()=>$('result').close()
+$('download').onclick=()=>{
+ const a=document.createElement('a');a.download='Gift-2027-'+state.mode+(state.demo?'-demo':'')+'.txt'
+ a.href=URL.createObjectURL(new Blob([$ ('caption').textContent+'\n'+Array.from($('pairs').children,r=>r.textContent).join('\n')],{type:'text/plain'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+wheel.onclick=()=>{
+ if(busy)return
+ if(names.length<2)return $('edit').click()
+ if(!state.demo&&state.results[state.mode]&&!confirm('重新抽签将覆盖本组结果。Replace this draw?'))return
+ const loop=shuffle(names.slice()),end=2520-360*names.indexOf(loop[0])/names.length
+ busy=true;mode.disabled=$('edit').disabled=$('last').disabled=true
+ try{if(!muted){audio??=new AudioContext();audio.resume();ring(true)}}catch{}
+ const initial=Number(canvas.style.transform.match(/[0-9.]+/)?.[0]||0)%360;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,start=performance.now(),duration=reduced?200:5100
+ let tick=-1
+ function frame(now){
+ const t=Math.min(1,Math.max(0,(now-start)/duration)),angle=initial+(end-initial)*(1-(1-t)**3)
+ canvas.style.transform='rotate('+(reduced?end:angle)+'deg)'
+ const k=Math.floor(angle/22.5)
+ if(!reduced&&tick!==k){tick=k;ring(false)}
+ if(t<1)return requestAnimationFrame(frame)
+ state.results[state.mode]=loop;persist();ring(true);$('gong').classList.add('hit')
+ setTimeout(()=>{
+ $('gong').classList.remove('hit');busy=mode.disabled=$('edit').disabled=$('last').disabled=false;$('last').hidden=false;reveal()
+ if(!reduced)for(let i=0;i<68;i++){
+ const spark=document.createElement('i');spark.style.cssText='position:absolute;pointer-events:none;width:6px;height:11px;background:#ffd169;top:45%;left:50%'
+ $('result').append(spark)
+ spark.animate([{transform:'scale(0)'},{opacity:1,offset:.3},{transform:'translate('+(Math.random()*110-55)+'vw,'+(Math.random()*110-55)+'vh) rotate(670deg)',opacity:0}],{duration:1600+Math.random()*900,easing:'ease-out'}).onfinish=()=>spark.remove()
+ }
+ },reduced?0:430)
+ }
+ requestAnimationFrame(frame)
+}
+render()
+</script></html>
