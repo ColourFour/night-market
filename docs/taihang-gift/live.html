@@ -40,13 +40,28 @@ canvas{display:block;width:min(31vh,27vw);height:auto;margin:0 auto 8px}
 #track{height:3vh;margin:1.5vh 0}
 #bar:after{display:none}
 #clock{font-size:clamp(45px,10vh,120px)}
-#duel{position:relative;width:min(100%,110vh);height:min(31vh,25vw);margin:auto}
-#pull{position:absolute;inset:0 8%;transition:transform .38s cubic-bezier(.25,.8,.3,1)}
+#duel{position:relative;width:min(90%,110vh);height:min(31vh,25vw);margin:auto}
+#pull{position:absolute;inset:0 8%;transition:transform .32s cubic-bezier(.18,.75,.32,1)}
 #pull i{position:absolute;inset:0;background:url(tug.png) center/100% 100% no-repeat;clip-path:inset(0 50% 0 0);transform-origin:50% 65.5%}
 #pull i+i{clip-path:inset(0 0 0 50%);animation-delay:-.35s}
 #pull b{position:absolute;left:50%;top:65.5%;transform:translate(-50%,-50%) rotate(45deg);background:#b80d15;border:3px solid #ffde78;box-shadow:0 0 18px #ffb133;width:clamp(18px,3vw,42px);aspect-ratio:1}
 #pull b:after{content:'福';position:absolute;inset:0;display:grid;place-items:center;transform:rotate(-45deg);font:bold clamp(12px,2vw,30px) Georgia}
-@media(prefers-reduced-motion:no-preference){#pull i{animation:heave .72s ease-in-out infinite alternate}#pull i+i{animation-delay:-.68s}@keyframes heave{to{transform:scale(.968,.96) rotate(1.8deg)}}}
+@media(prefers-reduced-motion:no-preference){
+ #duel.pulling{animation:ropeTug 1.65s ease-in-out infinite}
+ @keyframes ropeTug{
+  0%,100%{transform:translateX(0)}
+  19%{transform:translateX(-3.8%)}
+  30%{transform:translateX(-2.7%)}
+  43%{transform:translateX(-3.3%)}
+  67%{transform:translateX(3.8%)}
+  78%{transform:translateX(2.7%)}
+  88%{transform:translateX(3.4%)}
+ }
+ #duel.pulling i{animation:brace .825s ease-in-out infinite alternate}
+ #duel.pulling i+i{animation-delay:-.825s}
+ @keyframes brace{to{transform:scaleX(.966)}}
+}
+@media(prefers-reduced-motion:reduce){#pull{transition:none}}
 #stage #strike{width:clamp(68px,10vh,120px);height:clamp(68px,10vh,120px);font-size:clamp(13px,1.9vh,21px)}
 @media(max-width:620px){#wall{height:max(46svh,320px)}#hint{font-size:13px}#demoFlag{font-size:12px}}
 #choices{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:31svh;overflow:auto;padding:5px 0}
@@ -107,4 +122,4 @@ border:1px solid rgba(var(--rgb),.8);box-shadow:inset 2px 3px 7px rgba(var(--rgb
 <div id="board"><div id="score"><span class="T" id="left"></span><span class="K" id="right"></span></div><div id="duel" aria-label="Taihang wolf and Kunlun eagle pulling the rope"><div id="pull"><i></i><i></i><b></b></div></div><div id="track"><div id="bar"></div></div></div>
 <button id="tap">加油<br>TAP</button><p id="count"></p><nav id="demoTaps" hidden><button class="T" id="boostT">太行 Taihang · Tap</button><button id="boostK" class="K">昆仑 Kunlun · Tap</button></nav></section>
 <section id="final" hidden><h1 id="win"></h1><p id="totals"></p><div id="lottery" hidden><button id="spin" aria-label="Gift spin"><canvas id="disc" width="1800" height="1800"></canvas><b>福<br>SPIN</b></button><p id="spinNote"></p></div><div id="prize"></div><h2 id="lucky"></h2><p id="mine"></p><button hidden id="retry">再来一次 · Replay</button><nav id="endNav" hidden><button class="gold" hidden id="again">再来一次 · Replay</button></nav></section>
-<button hidden id="fresh">重置报名 · Reset signups</button><div role="status" id="notice"></div></main><script type="module" src="live.js?v=14"></script></html>
+<button hidden id="fresh">重置报名 · Reset signups</button><div role="status" id="notice"></div></main><script type="module" src="live.js?v=15"></script></html>

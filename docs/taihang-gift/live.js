@@ -149,9 +149,17 @@ $('tap').onpointerdown=e=>{
  if(!state.me.ok||state.result||remaining()>15000||remaining()<=0||!e.isPrimary||performance.now()-lastTap<65)return
  lastTap=performance.now();taps=Math.min(150,taps+1);if(remaining()<550&&!busy)run();$('tap').animate([{transform:'scale(.92)'},{transform:'scale(1)'}],130)
 }
+function positionRope(taihang,kunlun){
+ const arena=$('board').clientWidth, group=$('pull')
+ const travel=Math.max(0,(arena-group.offsetWidth)/2-$('duel').offsetWidth*.042)
+ const lead=Math.tanh((kunlun-taihang)/Math.max(10,Math.sqrt(taihang+kunlun)*1.6))
+ group.style.transform='translateX('+(travel*lead).toFixed(1)+'px)'
+}
+window.addEventListener('resize',()=>{if(state?.board&&!$('race').hidden)positionRope(state.board.ts,state.board.ks)})
 function tick(){
  if(!state?.start||state.result)return
  const t=remaining(),waiting=t>15000
+ $('duel').classList.toggle('pulling',!waiting&&t>0&&!student)
  $('cue').textContent=waiting?'拔河倒计时 · Race starts in':t>0?'全力冲刺 · TAP!':'计分中 · Final scores…'
  $('clock').textContent=waiting?Math.min(25,Math.ceil((t-15000)/1000)):(Math.max(0,t)/1000).toFixed(1)
  $('tap').hidden=!student||!state.me.ok||waiting||t<=0
@@ -188,8 +196,7 @@ function render(){
  if(host&&previous!=='race'){disarm();if(remaining()>15000&&!demo)celebrate(false)}
  if(b){
  $('left').textContent='太行 Taihang '+b.ts;$('right').textContent=b.ks+' Kunlun 昆仑'
- const lead=(b.ks-b.ts)/Math.max(8,b.ts+b.ks)
- $('pull').style.transform='translateX('+(lead*10)+'%)'
+ positionRope(b.ts,b.ks)
  $('bar').style.width=(b.ts+b.ks?100*b.ts/(b.ts+b.ks):50)+'%'
  }
  tick()
