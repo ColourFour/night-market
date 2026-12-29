@@ -150,10 +150,15 @@ $('tap').onpointerdown=e=>{
  lastTap=performance.now();taps=Math.min(150,taps+1);if(remaining()<550&&!busy)run();$('tap').animate([{transform:'scale(.92)'},{transform:'scale(1)'}],130)
 }
 function positionRope(taihang,kunlun){
- const arena=$('board').clientWidth, group=$('pull')
- const travel=Math.max(0,(arena-group.offsetWidth)/2-$('duel').offsetWidth*.042)
- const lead=Math.tanh((kunlun-taihang)/Math.max(10,Math.sqrt(taihang+kunlun)*1.6))
- group.style.transform='translateX('+(travel*lead).toFixed(1)+'px)'
+ const total=taihang+kunlun
+ const share=total?taihang/total:.5
+ const tenths=Math.round(share*1000)
+ $('bar').style.width=(share*100)+'%'
+ $('pctT').textContent=(tenths/10).toFixed(1)+'%'
+ $('pctK').textContent=((1000-tenths)/10).toFixed(1)+'%'
+ const group=$('pull')
+ const travel=Math.max(0,($('board').clientWidth-group.offsetWidth)/2-6)
+ group.style.transform='translateX('+(travel*(1-2*share)).toFixed(2)+'px)'
 }
 window.addEventListener('resize',()=>{if(state?.board&&!$('race').hidden)positionRope(state.board.ts,state.board.ks)})
 function tick(){
@@ -227,7 +232,6 @@ function render(){
  if(b){
  $('left').textContent='太行 Taihang '+b.ts;$('right').textContent=b.ks+' Kunlun 昆仑'
  positionRope(b.ts,b.ks)
- $('bar').style.width=(b.ts+b.ks?100*b.ts/(b.ts+b.ks):50)+'%'
  }
  tick()
  }else if(mod||host){
