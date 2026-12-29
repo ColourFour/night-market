@@ -182,14 +182,14 @@ function render(){
  if(result){
  if(previous!=='final'){drawKey='';spun=false}
  $('win').textContent=result==='tie'?'平局 · Tie':team(result)+' 胜出 · Wins!'
- $('totals').textContent=b?'太行 '+b.ts+'  ·  '+b.ks+' 昆仑':''
+ $('totals').textContent=b?'太行 Taihang '+b.ts+'  ·  '+b.ks+' Kunlun 昆仑':''
  present()
   $('retry').hidden=!mod||result!=='tie';$('fresh').hidden=!mod;$('endNav').hidden=!host
  }else if(start){
  $('board').hidden=student
  if(host&&previous!=='race'){disarm();if(previous==='stage'&&remaining()>15000&&!demo)celebrate(false)}
  if(b){
- $('left').textContent='太行 '+b.ts;$('right').textContent=b.ks+' 昆仑'
+ $('left').textContent='太行 Taihang '+b.ts;$('right').textContent=b.ks+' Kunlun 昆仑'
  const lead=(b.ks-b.ts)/Math.max(8,b.ts+b.ks)
  $('pull').style.transform='translateX('+(lead*10)+'%)'
  $('bar').style.width=(b.ts+b.ks?100*b.ts/(b.ts+b.ks):50)+'%'
@@ -199,7 +199,14 @@ function render(){
  approved=b.wishes.filter(w=>w.ok)
  if(host)$('qr').style.setProperty('--size',(35-Math.min(1,approved.length/16)*13)+'vh')
  const ok=h=>approved.filter(w=>w.h===h).length;
- $(mod?'statsMod':'stats').textContent='太行 '+b.T+' 人 / '+ok('T')+' 愿　✦　昆仑 '+b.K+' 人 / '+ok('K')+' 愿'+(mod?'　·　待审核 '+(b.wishes.length-approved.length):'')
+ const stats=$(mod?'statsMod':'stats')
+ stats.replaceChildren()
+ for(const h of ['T','K']){
+  const label=document.createElement('span');label.className=h
+  label.textContent=team(h)+' · '+ok(h)+' 愿'
+  if(h==='K')stats.append('　✦　')
+  stats.append(label)
+ }
  if(mod){
   const locked=!ok('T')||!ok('K')
   $('go').disabled=$('arm').disabled=locked

@@ -80,6 +80,8 @@ border:1px solid rgba(var(--rgb),.8);box-shadow:inset 2px 3px 7px rgba(var(--rgb
 @media(min-width:800px) and (max-height:820px){main:has(#stage:not([hidden])){gap:4px;padding:6px 14px}#stage>p{margin:3px auto;padding:.2em 1em}#stage nav>*{padding:.45em 1em}}
 #full{position:fixed;right:14px;top:14px;z-index:6;width:34px;height:34px;display:grid;place-items:center;padding:0;border-radius:9px;background:#30030699;color:#ffe6a8;border-color:#efbb6577}
 #endNav:has(#again[hidden]){display:none}
+#stats,#statsMod{font-weight:650}#stats span,#statsMod span{white-space:nowrap}
+@media(max-width:600px){#score{font-size:clamp(12px,3.55vw,16px)}#stats,#statsMod{font-size:12px}#demoTaps button{font-size:12px;padding:8px}}
 </style>
 <main>
 <button id="full" aria-label="全屏 · Fullscreen" title="全屏 · Fullscreen" hidden><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button>
@@ -102,6 +104,6 @@ border:1px solid rgba(var(--rgb),.8);box-shadow:inset 2px 3px 7px rgba(var(--rgb
 <button class="gold">报名 · Sign up</button></form><p id="status"></p><p><strong>请勿关闭页面 · Keep this page open!</strong><br>稍后自动进入15秒拔河赛 · The 15-second tap race will start here.</p></section>
 <section id="race" hidden><h2 id="cue"></h2><strong id="clock"></strong>
 <div id="board"><div id="score"><span class="T" id="left"></span><span class="K" id="right"></span></div><div id="duel" aria-label="Taihang wolf and Kunlun eagle pulling the rope"><div id="pull"><i></i><i></i><b></b></div></div><div id="track"><div id="bar"></div></div></div>
-<button id="tap">加油<br>TAP</button><p id="count"></p><nav id="demoTaps" hidden><button class="T" id="boostT">太行 · Tap wolf</button><button id="boostK" class="K">昆仑 · Tap eagle</button></nav></section>
+<button id="tap">加油<br>TAP</button><p id="count"></p><nav id="demoTaps" hidden><button class="T" id="boostT">太行 Taihang · Tap</button><button id="boostK" class="K">昆仑 Kunlun · Tap</button></nav></section>
 <section id="final" hidden><h1 id="win"></h1><p id="totals"></p><div id="lottery" hidden><button id="spin" aria-label="校长抽奖 Principal spin"><canvas id="disc" width="1800" height="1800"></canvas><b>福<br>SPIN</b></button><p id="spinNote"></p></div><div id="prize"></div><h2 id="lucky"></h2><p id="mine"></p><button hidden id="retry">再战 · Rematch</button><nav id="endNav" hidden><button class="gold" hidden id="again">再来一次 · Replay</button></nav><button hidden id="fresh">新活动 · New room</button></section>
-<div role="status" id="notice"></div></main><script type="module" src="live.js?v=8"></script></html>
+<div role="status" id="notice"></div></main><script type="module" src="live.js?v=9"></script></html>
