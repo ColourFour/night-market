@@ -20,7 +20,7 @@ function disarm(){
 }
 if(channel)channel.onmessage=({data})=>{
  if(data.room!==room||!state||previous==='scores')return
- if(data.op==='needList'&&mod&&state.result){present();return}
+ if(data.op==='needList'&&mod&&state.result){sentWheel='';present();return}
  if(data.op==='replay'&&mod&&state.result&&data.round===round){run('retry',{round});return}
  if(data.op==='wheel'&&host&&state.result===data.side){
   paired=data.list;$('again').hidden=false;if(data.winner){state.winner=data.winner;state.prize=data.prize}present();return
@@ -96,11 +96,62 @@ async function request(op,extra={}){
  const x=await res.json()
  if(!res.ok)throw Error(x.error||'Connection error')
  if(x.now){
+ lastLatency=Date.now()-start
  const delta=x.now-(start+Date.now())/2
- if(!state||Date.now()-start<900)offset=state?offset*.65+delta*.35:delta
+ if(!state||(lastLatency<900&&(!state.start||remaining()>15500||state.result)))offset=state?offset*.65+delta*.35:delta
  }
  return x
 }
+let failures=0,choice='',sentFinal='',lastLatency=0
+const jitter=(min,range)=>min+Math.random()*range
+function nextPoll(){
+ if(failures)return state?.start&&!state.result?jitter(500,700):jitter(Math.min(24000,1000*2**failures),1500)
+ if(!student){
+  if(state?.result)return state.winner?3200:1100
+  if(!state?.start)return mod?2400:1800
+  return remaining()>15300?1300:mod?800:300
+ }
+ if(!state)return jitter(2000,1500)
+ if(!state.me.sent)return state.full&&!state.start?jitter(13000,4000):null
+ if(state.result)return state.winner||state.result==='tie'?jitter(6500,2600):jitter(2400,1400)
+ if(!state.start)return jitter(6800,2600)
+ const left=remaining()
+ // One clock correction before kickoff, then a randomized first batch.
+ if(left>20500)return left-15000-jitter(1200,3500)
+ if(left>15000)return left-15000+jitter(180,950)
+ if(left>1400)return Math.max(120,jitter(910,330)-Math.min(400,lastLatency))
+ return Math.max(0,left+2110)+jitter(40,1150)
+}
+function schedule(){
+ clearTimeout(timer)
+ const delay=nextPoll()
+ if(delay!==null)timer=setTimeout(()=>run(),delay)
+}
+// Flush independently of a slow batch. The server takes the highest total once per ticket.
+function finishBatch(){
+ if(!student||demo||!state?.me.ok||state.result||!state.start||!taps)return
+ const tag=room+'-'+round
+ if(sentFinal===tag||remaining()>0||remaining()<-1700)return
+ sentFinal=tag
+ const packet={count:taps,round,final:true}
+ const flush=async retry=>{
+  if(state?.result||room+'-'+round!==tag||remaining()<-1800)return
+  try{
+   const x=await request('tap',packet)
+   if(!retry&&x.me.taps<packet.count)setTimeout(()=>flush(true),170)
+  }catch{if(!retry)setTimeout(()=>flush(true),160)}
+ }
+ setTimeout(()=>flush(false),jitter(30,730))
+}
+function resumeSync(){
+ if(!demo&&!busy&&(student||host||active)&&!document.hidden){
+  finishBatch()
+  clearTimeout(timer)
+  timer=setTimeout(()=>run(),jitter(40,480))
+ }
+}
+window.addEventListener('online',resumeSync)
+document.addEventListener('visibilitychange',resumeSync)
 let pending=null,active=false
 async function run(op,extra){
  if(busy){if(op)pending=[op,extra];return}
@@ -113,23 +164,28 @@ async function run(op,extra){
  const racing=student&&state?.start&&!state.result&&remaining()>0&&remaining()<=15000
  const x=await request(op||(student?racing&&taps>state.me.taps?'tap':'state':host?'wall':'stage'),op?extra:{count:taps,round})
  if(host&&(!active||room!==x.code)){paired=[];drawKey="";room=x.code;disarm();qr();cursor=0}
- active=true;$('key').value='';$('notice').textContent=''
+ failures=0;active=true;$('key').value='';$('notice').textContent=''
  if(x.round!==round||op==='fresh'){round=x.round;taps=0;paired=[];animation?.cancel();animation=null;spun=false;drawKey=''}
- state=x;taps=Math.max(taps,x.me.taps||0);render()
- }catch(e){$('notice').textContent=e.message;if(!active&&mod)show('login')}
+ state=x;if(x.me.sent)choice='';taps=Math.max(taps,x.me.taps||0);render()
+  }catch(e){
+  failures++
+  if(student&&state&&e.message.includes('200 spots')){state.full=true;render()}
+  $('notice').textContent=e.message
+  if(!active&&mod)show('login')
+ }
  finally{
  busy=false
  if(pending){const next=pending;pending=null;run(...next)}
- else if(host||active||student)timer=setTimeout(()=>run(),state?.result?(student?1050:850):state?.start?(remaining()>18000?900:student?300:220):mod?2000:student?1600:1100)
+ else if(host||active||student)schedule()
  }
 }
 $('login').onsubmit=e=>{e.preventDefault();if(busy)return;key=$('key').value.trim();run('stage')}
 for(const h of ['T','K'])$('team'+h).onclick=()=>{
- if(demo){state.me={house:h,id:101};render()}else run('join',{house:h})
+ if(demo){state.me={house:h,id:101};render()}else{choice=h;render()}
 }
 $('send').onsubmit=e=>{
  e.preventDefault()
- const data={wish:new FormData(e.target).get('wish'),name:$('studentName').value.trim(),home:$('home').value.trim()}
+ const data={house:state.me.house||choice,wish:new FormData(e.target).get('wish'),name:$('studentName').value.trim(),home:$('home').value.trim()}
  if(!data.name||!data.home)return
  if(demo){state.me.sent=state.me.ok=true;render();$('status').textContent='模拟报名成功 · Preview only, no data saved';return}
  run('wish',data)
@@ -143,11 +199,11 @@ $('full').onclick=async()=>{
  try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('notice').textContent='Fullscreen unavailable'}
 }
 const remaining=()=>state.start+15000-Date.now()-offset
-let lastTap=0
+let lastTap=-Infinity
 $('tap').onpointerdown=e=>{
  e.preventDefault()
- if(!state.me.ok||state.result||remaining()>15000||remaining()<=0||!e.isPrimary||performance.now()-lastTap<65)return
- lastTap=performance.now();taps=Math.min(150,taps+1);if(remaining()<550&&!busy)run();$('tap').animate([{transform:'scale(.92)'},{transform:'scale(1)'}],130)
+ if(!state.me.ok||state.result||remaining()>15000||remaining()<=0||!e.isPrimary||performance.now()-lastTap<100)return
+ lastTap=performance.now();taps=Math.min(150,taps+1);$('tap').animate([{transform:'scale(.92)'},{transform:'scale(1)'}],130)
 }
 function positionRope(taihang,kunlun){
  const total=taihang+kunlun
@@ -165,11 +221,12 @@ function tick(){
  if(previous==='scores'&&Date.now()>=scoreUntil){render();return}
  if(!state?.start||state.result)return
  const t=remaining(),waiting=t>15000
+ if(t<=0)finishBatch()
  $('duel').classList.toggle('pulling',!waiting&&t>0&&!student)
  $('cue').textContent=waiting?'拔河倒计时 · Race starts in':t>0?'全力冲刺 · TAP!':'计分中 · Final scores…'
  $('clock').textContent=waiting?Math.min(25,Math.ceil((t-15000)/1000)):(Math.max(0,t)/1000).toFixed(1)
  $('tap').hidden=!student||!state.me.ok||waiting||t<=0
- $('count').textContent=student&&state.me.id?team(state.me.house)+' · '+taps+' taps':''
+ $('count').textContent=student&&state.me.id?team(state.me.house)+' · '+(state.totals?state.me.taps:taps)+' taps':''
 }
 setInterval(tick,50)
 function review(wishes){
@@ -199,13 +256,8 @@ function render(){
  const id=room+'-'+round+'-'+start
  if(result&&scoreRound!==id){
   scoreRound=id
-  scoreUntil=winner?0:Math.min(Date.now()+7000,start+22000-offset)
-  showTotals(b)
-  if(student&&!b&&scoreUntil>Date.now()){
-   request('wall').then(x=>{
-    if(x.code===room&&x.round===round&&x.start===start&&scoreRound===id)showTotals(x.board)
-   }).catch(()=>{})
-  }
+  scoreUntil=winner?0:Math.min(Date.now()+7000,start+24000-offset)
+  showTotals(b||state.totals)
  }
  if(result&&Date.now()<scoreUntil){
   if(previous!=='scores'){
@@ -216,7 +268,12 @@ function render(){
   }
   return
  }
- const phase=result?'final':start?'race':mod?'moderate':host?'stage':me.id?'player':'join'
+ if(student&&!demo&&!me.sent&&(state.full||start)){
+  show('closed')
+  $('closedText').textContent=start?'报名已截止 · Entries closed':'报名已满 · All 200 spots are taken'
+  return
+ }
+ const phase=result?'final':start?'race':mod?'moderate':host?'stage':(me.id||choice)?'player':'join'
  show(phase)
  $('fresh').hidden=!mod
  $('title').textContent=result?'2027 · 新年大礼':start?'学院拔河 · Tap Race':'2027 山间心愿 · Wish Wall'
@@ -232,6 +289,7 @@ function render(){
  if(b){
  $('left').textContent='太行 Taihang '+b.ts;$('right').textContent=b.ks+' Kunlun 昆仑'
  positionRope(b.ts,b.ks)
+ if(mod)$('diagnostics').textContent=(b.active||0)+' tapping · '+lastLatency+' ms'
  }
  tick()
  }else if(mod||host){
@@ -246,7 +304,12 @@ function render(){
   if(h==='K')stats.append('　✦　')
   stats.append(label)
  }
+ if(host&&!demo){
+  $('hint').textContent=approved.length>=200?'报名已满 · All 200 spots are taken':'扫码报名赢大奖！ · Sign up to win a prize!'
+  $('scan').textContent=approved.length>=200?'已满 · Full':'扫码报名 · Scan to sign up'
+ }
  if(mod){
+  $('health').textContent=approved.length+' / 200 · '+(200-approved.length)+' spots left · '+lastLatency+' ms'
   const locked=!ok('T')||!ok('K')
   $('go').disabled=$('arm').disabled=locked
   $('arm').hidden=!channel
@@ -255,16 +318,16 @@ function render(){
   review(state.entries||[])
  }
  for(const el of document.querySelectorAll('.bubble'))if(!approved.some(w=>w.id===Number(el.dataset.id)))el.remove()
- }else if(me.id){
+ }else if(me.id||choice){
  if(!me.sent&&!$('choices').childElementCount){
- for(const [i,line] of wishes[me.house].entries()){
+ for(const [i,line] of wishes[me.house||choice].entries()){
  const [zh,en]=line.split('|'),label=document.createElement('label')
  const radio=document.createElement('input');radio.type='radio';radio.name='wish';radio.value=zh;radio.required=true
  const desc=document.createElement('span');desc.textContent=en
  label.append(radio,zh,desc);$('choices').append(label)
  }
  }
- $('badge').textContent=team(me.house)+' · #'+me.id;$('send').hidden=me.sent
+ $('badge').textContent=team(me.house||choice)+(me.id?' · #'+me.id:'');$('send').hidden=me.sent
  $('status').textContent=!me.sent?'':me.ok===null?'待审核 · Awaiting review':me.ok?'报名成功 · Registered':'已移除 · Contact your teacher'
  }
  previous=phase
@@ -289,7 +352,7 @@ function burst(el){
  placeAfter=performance.now()+360
 }
 function fillWall(){
- if(!host||$('stage').hidden||!approved.length)return
+ if(!host||document.hidden||$('stage').hidden||!approved.length)return
  const now=performance.now(),width=field.clientWidth,height=field.clientHeight
  if(width<100||height<100||now<placeAfter)return
  const nodes=[...field.querySelectorAll('.bubble')]
@@ -347,7 +410,7 @@ if(host){
  setInterval(fillWall,165)
 }
 const wishes={"T":["太行松立初心|May Taihang pines keep you true","山脊载福前行|May blessings travel with you","丹花岁岁安康|May red blooms bring lasting health","借松风送好梦|Let the pines sing you to sleep","越千峰见知己|Find a friend beyond the peaks","愿心中有青山|Carry a mountain in your heart","让山谷记住你|Leave your echo in the valley","翻过山就是春|Spring is one ridge away","愿脚下有新路|Find a new trail this year","听松涛忘烦恼|Lose your worries in the pines","愿来年敢登高|Dare to climb higher this year","把笑声种满山|Fill the hills with laughter"],"K":["昆仑雪润前程|May Kunlun snow bless your journey","玉脉长风送吉|May jade peaks send good fortune","雪峰福伴朝夕|May joy stay from dawn to dusk","摘颗星送给你|A star from the summit for you","愿风雪皆成诗|Turn every snowstorm into a poem","等雪融看花开|Stay for the flowers after the thaw","借月光照归途|Let moonlight guide you home","愿心愿越雪线|Let your wish cross the snowline","乘长风追日出|Ride the wind to sunrise","愿新雪覆旧愁|Let fresh snow bury old worries","踏雪去见春天|Walk through snow to meet spring","向云端许个愿|Send a wish above the clouds"]}
-let paired=[],drawKey='',spun=false,animation=null
+let sentWheel='',paired=[],drawKey='',spun=false,animation=null
 function wheel(list){
  const counts=new Map()
  const key=e=>e.name.trim().normalize().toLowerCase()
@@ -378,7 +441,8 @@ function present(){
  const complete=expected&&ids.size===expected.length&&expected.every(e=>ids.has(e.id))&&candidates.length===ids.size
  const list=complete?candidates:[]
  const index=list.findIndex(e=>e.id===winner)
- if(mod&&channel&&list.length)channel.postMessage({op:'wheel',room,side:result,winner,prize:state.prize,list:list.map(({name,id})=>({name,id}))})
+ const updateKey=[room,round,result,winner].join('/')
+ if(mod&&channel&&list.length&&updateKey!==sentWheel){sentWheel=updateKey;channel.postMessage({op:'wheel',room,side:result,winner,prize:state.prize,list:list.map(({name,id})=>({name,id}))})}
  if(host&&!demo&&!list.length&&result!=='tie')channel?.postMessage({op:'needList',room})
  $('lottery').hidden=!list.length
  $('mine').textContent=me.id?'你的号码 · Ticket #'+me.id+' · 请勿关闭 · Keep open for replay':''
@@ -424,6 +488,13 @@ if(demo&&student){
 else if(!mod)run()
 function rehearse(){
  const names='依依 子墨 嘉宁 浩然 若溪 安琪 明轩 星宇 思远 乐乐 小雨 子涵 凯文 佳怡 明月 博文 安然 梓萱 嘉禾 亦辰 林溪 晨曦 沐阳 诗涵'.split(' ')
+ const crowd=params.get('demo')==='200'
+ if(crowd){
+  const given=names.slice(),family='林陈赵王李周吴宋张杨'
+  names.length=0
+  for(let i=0;i<200;i++)names.push(family[Math.floor(i/20)]+given[i%20])
+  $('demoFlag').textContent='200 人彩排 · 200 PLAYER SIMULATION'
+ }
  const b={T:0,K:0,ts:0,ks:0,wishes:[]}
  state={me:{},board:b,start:null,result:null,entries:b.wishes}
  $('demoFlag').hidden=false
@@ -438,12 +509,12 @@ function rehearse(){
  $('scan').textContent='彩排 · Demo QR'
  $('strike').innerHTML='结束<br>END';$('strike').hidden=false
  qr()
- function arrive(){
+ function arrive(paint=true){
   const i=b.wishes.length,h=i%2?'K':'T'
-  b[h]++;b.wishes.push({h,id:101+i,name:names[i],msg:wishes[h][Math.floor(i/2)].split('|')[0],ok:true});render()
+  b[h]++;b.wishes.push({h,id:101+i,name:names[i],msg:wishes[h][Math.floor(i/2)%wishes[h].length].split('|')[0],ok:true});if(paint)render()
  }
  arrive();arrive()
- const arrivals=setInterval(()=>{arrive();if(b.wishes.length===names.length)clearInterval(arrivals)},560)
+ const arrivals=setInterval(()=>{arrive();if(b.wishes.length===names.length)clearInterval(arrivals)},crowd?70:560)
  for(const h of ['T','K'])$('boost'+h).onclick=()=>{
   if(remaining()<=15000&&remaining()>0&&!state.result){b[h==='T'?'ts':'ks']++;render()}
  }
@@ -451,7 +522,7 @@ function rehearse(){
  function beginRace(delay){
   if(state.start)return
   clearInterval(arrivals)
-  while(b.wishes.length<names.length)arrive()
+  while(b.wishes.length<names.length)arrive(false)
   if(delay)celebrate()
   state.start=Date.now()+delay;render()
   $('demoTaps').hidden=delay>0
