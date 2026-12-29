@@ -50,6 +50,24 @@ canvas{display:block;width:min(31vh,27vw);height:auto;margin:0 auto 8px}
 @media(prefers-reduced-motion:no-preference){#pull i{animation:heave .72s ease-in-out infinite alternate}#pull i+i{animation-delay:-.68s}@keyframes heave{to{transform:scale(.968,.96) rotate(1.8deg)}}}
 #stage #strike{width:clamp(68px,10vh,120px);height:clamp(68px,10vh,120px);font-size:clamp(13px,1.9vh,21px)}
 @media(max-width:620px){#wall{height:max(46svh,320px)}#hint{font-size:13px}#demoFlag{font-size:12px}}
+#choices{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:31svh;overflow:auto;padding:5px 0}
+#choices label{border:1px solid #b78557;border-radius:10px;padding:6px 3px;cursor:pointer;font-weight:bold;line-height:1.25;position:relative}
+#choices input{position:absolute;opacity:0;width:1px}
+#choices label:has(:checked){background:#ffdc8b;color:#420409}
+#choices label:focus-within{outline:2px solid white}
+#choices span{display:block;font:12px/1.25 system-ui;margin-top:3px}
+#send{text-align:left;font-size:15px}#send p{font-size:12px}#send button{width:100%;margin-top:8px}
+#player{padding:14px}#status{font-weight:bold;color:#ffcf77}
+#spin{position:relative;border-radius:50%;padding:0;margin:12px auto;border:6px double #f8c875;box-shadow:0 0 20px #f1ae4977}
+#disc{width:min(48svh,68vw);height:auto;margin:0}
+#spin:before{content:'';position:absolute;left:46%;top:-10px;width:8%;height:12%;clip-path:polygon(0 0,100% 0,50% 100%);background:#ffe18a;z-index:2}
+#spin b{position:absolute;inset:37%;border-radius:50%;display:grid;place-content:center;color:#6d0804;background:radial-gradient(#ffe99a,#d29637);font:bold min(3vh,4vw) Georgia}
+#final{padding:2vh 10px}#win{font-size:clamp(21px,4vh,46px)}#prize{font-size:clamp(20px,4vh,50px);margin:6px}
+@media(max-width:600px){main:has(#player:not([hidden])){padding:10px;gap:4px}#player input{margin:4px 0;padding:8px}#player p{line-height:1.35}#player h2{font-size:18px}}
+#final:has(#lottery:not([hidden])) #endNav{margin-top:4px}
+#final:has(#lottery:not([hidden])) #disc{width:min(43svh,66vw)}
+#final button{padding:.55em .8em}#final #spin{padding:0}
+#stage #strike{line-height:1.1}
 </style>
 <main>
 <div hidden id="demoFlag">彩排 · SIMULATION</div>
@@ -57,15 +75,20 @@ canvas{display:block;width:min(31vh,27vw);height:auto;margin:0 auto 8px}
 <h1 id="title">2027 心愿之夜</h1>
 <form id="login" class="panel" hidden><h2>心愿审核 · Moderator</h2><input id="key" type="password" placeholder="Night Market teacher key" required><button class="gold" id="enter">进入 · Enter</button></form>
 <section id="stage" hidden style="width:100%">
-<div id="wall"><div id="qr"><canvas></canvas><span id="scan">扫码许愿 · Scan to join</span></div></div>
-<p id="stats"></p><button id="strike" hidden>福<br>START</button>
-<p id="hint">选学院，送祝福，赢大奖 · Choose your house and send a wish</p>
+<div id="wall"><div id="qr"><canvas></canvas><span id="scan">扫码报名 · Scan to sign up</span></div></div>
+<p id="stats"></p><button id="strike" hidden>结束<br>END</button>
+<p id="hint">许愿报名后请勿关闭页面 · Keep this page open for the 15s tug-of-war!</p>
 <nav><a href="draw.html">转盘 · Wheel</a><button id="full">全屏 · Fullscreen</button></nav></section>
-<section class="panel" id="moderate" hidden><h2>心愿审核 · Review</h2><p id="statsMod"></p><nav><button id="go" class="gold">立即开赛 · Start race</button><button id="arm" hidden>启用大屏铜锣 · Enable gong</button></nav><p id="ready"></p><p>Approve only safe wishes with no personal details.</p><div id="queue"></div></section>
-<section class="panel" id="join" hidden><h2>选择学院 · Choose once</h2><nav><button class="T" id="teamT">太行<br>Taihang</button><button class="K" id="teamK">昆仑<br>Kunlun</button></nav></section>
-<section class="panel" id="player" hidden><h2 id="badge"></h2><form id="send"><textarea required id="wish" maxlength="60" rows="3" placeholder="2027 心愿或加油语 · Wish or cheer"></textarea><p>请勿填写个人信息 · No personal details. Approved wishes appear on screen and enter the draw.</p><button class="gold">发送一次 · Send once</button></form><p id="status"></p><p>每秒最多10次 · Max 10 taps/sec<br>请保持页面打开 · Keep this open for the tap race.</p></section>
+<section class="panel" id="moderate" hidden><h2>心愿审核 · Review</h2><p id="statsMod"></p><nav><button id="go" class="gold">结束报名 · End & race</button><button id="arm" hidden>启用大屏铜锣 · Enable gong</button></nav><p id="ready"></p><p>预设祝福自动通过 · Check names and remove invalid entries before closing.</p><div id="queue"></div></section>
+<section class="panel" id="join" hidden><h2>选择学院 · Choose your house</h2><p>许愿报名，稍后拔河 · Sign up now. Stay for the tap race!</p><nav><button class="T" id="teamT">太行<br>Taihang</button><button class="K" id="teamK">昆仑<br>Kunlun</button></nav></section>
+<section class="panel" id="player" hidden><h2 id="badge"></h2><form id="send">
+<label>1 · 选择心愿 / Choose one wish</label><div id="choices"></div>
+<label>2 · 姓名 / Student name<input required maxlength="32" autocomplete="name" id="studentName"></label>
+<label>3 · 班级 / Homeroom<input required maxlength="15" placeholder="e.g. G11-2" id="home"></label>
+<p>获胜学院的姓名将登上转盘。班级仅教师可见。<br>Winning house names appear on the wheel. Only teachers see homerooms.</p>
+<button class="gold">报名 · Sign up</button></form><p id="status"></p><p><strong>请勿关闭页面 · Keep this page open!</strong><br>稍后自动进入15秒拔河赛 · The 15-second tap race will start here.</p></section>
 <section id="race" hidden><h2 id="cue"></h2><strong id="clock"></strong>
 <div id="board"><div id="score"><span class="T" id="left"></span><span class="K" id="right"></span></div><div id="duel" aria-label="Taihang wolf and Kunlun eagle pulling the rope"><div id="pull"><i></i><i></i><b></b></div></div><div id="track"><div id="bar"></div></div></div>
 <button id="tap">加油<br>TAP</button><p id="count"></p><nav id="demoTaps" hidden><button class="T" id="boostT">太行 · Tap wolf</button><button id="boostK" class="K">昆仑 · Tap eagle</button></nav></section>
-<section id="final" hidden><h1 id="win"></h1><p id="totals"></p><div id="prize"></div><h2 id="lucky"></h2><p id="mine"></p><button hidden id="retry">再战 · Rematch</button><nav id="endNav" hidden><button class="gold" hidden id="again">再来一次 · Replay</button><a href="draw.html">转盘 · Wheel</a></nav><button hidden id="fresh">新活动 · New room</button></section>
-<div role="status" id="notice"></div></main><script type="module" src="live.js?v=4"></script></html>
+<section id="final" hidden><h1 id="win"></h1><p id="totals"></p><div id="lottery" hidden><button id="spin" aria-label="校长抽奖 Principal spin"><canvas id="disc" width="1800" height="1800"></canvas><b>福<br>SPIN</b></button><p id="spinNote"></p></div><div id="prize"></div><h2 id="lucky"></h2><p id="mine"></p><button hidden id="retry">再战 · Rematch</button><nav id="endNav" hidden><button class="gold" hidden id="again">再来一次 · Replay</button><a href="draw.html">转盘 · Wheel</a></nav><button hidden id="fresh">新活动 · New room</button></section>
+<div role="status" id="notice"></div></main><script type="module" src="live.js?v=5"></script></html>

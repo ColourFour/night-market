@@ -8,15 +8,17 @@ Deno.serve(async req=>{
  try{
  if(req.method!=='POST'||Number(req.headers.get('content-length'))>3000)return reply({error:'Invalid request'},400)
  const data=await req.json(), {op,r,p}=data
- if(['stage','fresh','new','review','start','retry'].includes(op)){
+ if(['spin','stage','fresh','new','review','start','retry'].includes(op)){
  let key=env('NIGHT_MARKET_TEACHER_KEY')
  if(!key)key=(await (await fetch(url+'night_market_state?id=eq.1&select=key:game->>teacherKey',{headers:db})).json())[0]?.key
  if(!key||req.headers.get('authorization')!=='Bearer '+key)return reply({error:'Teacher key required · 请输入教师口令'},401)
  }else if(op!=='wall'&&(!['join','state','tap','wish'].includes(op)||!p))return reply({error:'Invalid request'},400)
  if(op==='wish'){
- const w=String(data.wish||'').normalize('NFKC').trim().replace(/\s+/gu,' ')
- if(!w||[...w].length>60||bad.test(w.replace(/[^\p{L}\p{N}]/gu,''))||/[<>@\p{Cc}\p{Cf}]/u.test(w))return reply({error:'Please rephrase · 请换个说法（60字以内，不含联系方式）'},400)
- data.wish=w
+ const choices=["昆仑雪润前程","玉脉长风送吉","雪峰福伴朝夕","昆仑朝阳照梦","雪山守你平安","昆仑星照归途","冰雪映出勇气","昆仑春到花开","雪岭清风解忧","玉峰见证成长","昆仑步步登高","雪融万事如愿","太行松立初心","山脊载福前行","丹花岁岁安康","太行晨光引路","青松伴你长青","太行云开见晴","峡谷回响欢笑","太行石坚志远","山泉送来清欢","红崖映照新程","太行春风送暖","山高一路有伴"]
+ const name=String(data.name||'').normalize('NFKC').trim().replace(/\s+/gu,' ')
+ const home=String(data.home||'').normalize('NFKC').trim()
+ if(!choices.includes(data.wish)||!/^\p{L}[\p{L}\p{M} .’'·-]{0,31}$/u.test(name)||!/^([\p{L}\p{N}][\p{L}\p{N} ._-]{0,14})$/u.test(home)||bad.test((name+home).replace(/[^\p{L}\p{N}]/gu,'')))return reply({error:'Check wish, name and homeroom · 请核对心愿、姓名和班级'},400)
+ data.name=name;data.home=home
  }
  let room=r
  if(op==='wall'||op==='fresh'){
@@ -30,7 +32,7 @@ Deno.serve(async req=>{
  if(!resp.ok)return reply({error:out.code==='P0001'?out.message:'Check your QR code · 请检查二维码'},400)
  if(op==='wall'){
   const {T,K,ts,ks,wishes}=out.board
-  return reply({code:room,start:out.start,now:out.now,round:out.round,result:out.result,winner:out.winner,prize:out.prize,me:{},board:{T,K,ts,ks,wishes:wishes.filter((w:{ok:boolean})=>w.ok===true)}})
+  return reply({code:room,start:out.start,now:out.now,round:out.round,result:out.result,winner:out.winner,prize:out.prize,me:{},board:{T,K,ts,ks,wishes:wishes.filter((w:{ok:boolean})=>w.ok===true).map(({id,h,msg,ok}:any)=>({id,h,msg,ok}))}})
  }
  return reply(out)
  }catch{return reply({error:'Connection error · 请重试'},503)}
