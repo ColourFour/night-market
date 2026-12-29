@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>太行 × 昆仑 · 2027 Gala</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#240108;color:#fff1c8;font-family:Georgia,"Songti SC","STSong","SimSun",serif;overflow:hidden}
+main{position:absolute;inset:0;margin:auto;width:min(100vw,177.77778vh);height:min(56.25vw,100vh);background:#690409 url(art.jpg) center/cover;text-align:center;container-type:size;text-shadow:0 3px 14px #3e0103}
+header,footer,section{position:absolute;width:100%}header{top:14%;color:#ffdc8c;font-size:1.65cqw;letter-spacing:.2em}footer{bottom:12%;font-size:1.6cqw;letter-spacing:.18em;color:#ffdc8c}
+section{top:49%;transform:translateY(-50%)}h1{font-size:6.8cqw;letter-spacing:.06em;margin:1cqw 0;line-height:1.26;color:#ffe39e}p{font-size:2.95cqw;margin:0}small{font-size:2cqw;letter-spacing:.06em;color:#ffda8c}#name{display:block;white-space:pre;font-size:6.3cqw;line-height:1.35;color:#fff7d6}
+.named h1{font-size:3cqw;margin:0}.named p{font-size:2.2cqw;margin-top:1cqw}
+nav{position:fixed;bottom:0;left:0;right:0;text-align:center;padding:12px;transition:opacity .25s;background:linear-gradient(transparent,#240108cf)}
+.quiet nav:not(:focus-within):not(:hover){opacity:0}.quiet{cursor:none}nav:hover{cursor:auto}
+button{border:1px solid #f8cb7a77;border-radius:7px;background:#48070a;color:#ffe7aa;padding:8px 12px;margin:2px;font:14px system-ui;cursor:pointer}button:hover,button.active{background:#ffe1a0;color:#450609}
+@keyframes enter{from{opacity:0;translate:0 1cqw}}@media(prefers-reduced-motion:no-preference){section{animation:enter .45s ease-out}}
+</style>
+<main><header>太行 × 昆仑<br>TAIHANG × KUNLUN</header>
+<section><h1>欢迎校长致辞</h1><p>Please welcome our principal</p></section>
+<section hidden><h1>新年幸运抽奖</h1><p>New Year Prize Draw</p></section>
+<section hidden><h1 id="congrats">恭喜获奖！</h1><strong id="name"></strong><p id="claim">Please come up to collect your gift</p></section>
+<footer>2027 · 新年快乐 · HAPPY NEW YEAR</footer></main>
+<nav><button>1 Welcome</button><button>2 Draw</button><button>3 Winner</button>
+<button id="save">Save offline</button><button id="full">Full screen</button></nav>
+<script>
+const sections=[...document.querySelectorAll('section')],buttons=[...document.querySelectorAll('button')];
+const winner=document.querySelector('#name'), title=document.querySelector('#congrats'), claim=document.querySelector('#claim');
+let current=0,timer;
+function fit(){winner.style.fontSize='';if(winner.textContent){winner.style.width='max-content';let w=winner.offsetWidth;winner.style.width='';winner.style.fontSize=Math.min(6.3,6.3*winner.clientWidth*.48/w)+'cqw'}}
+function show(n){
+ current=Math.max(0,Math.min(2,n));
+ sections.forEach((s,i)=>{s.hidden=i!==current;buttons[i].classList.toggle('active',!s.hidden)});
+ if(current===2)fit();
+ document.activeElement.blur();document.body.classList.add('quiet')
+}
+buttons.slice(0,3).forEach((b,i)=>b.onclick=()=>show(i));
+function wake(){document.body.classList.remove('quiet');clearTimeout(timer);timer=setTimeout(()=>document.body.classList.add('quiet'),2300)}
+function fullscreen(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.();buttons[4].blur()}
+buttons[4].onclick=fullscreen;
+addEventListener('pointermove',wake);addEventListener('pointerdown',wake);
+addEventListener('resize',()=>{if(current===2)fit()});
+addEventListener('keydown',e=>{
+ if(e.metaKey||e.ctrlKey||e.altKey)return;
+ if(['1','2','3'].includes(e.key))show(Number(e.key)-1);
+ else if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();show(current+1)}
+ else if(['ArrowLeft','PageUp'].includes(e.key))show(current-1);
+ else if(e.key.toLowerCase()==='f')fullscreen();
+ else if(e.key.toLowerCase()==='n'){
+ const value=prompt('获奖者姓名 · Winner name (optional)',winner.textContent);
+ if(value===null)return;
+ winner.textContent=value.trim().slice(0,45);
+ sections[2].classList.toggle('named',!!winner.textContent);
+ title.textContent=winner.textContent?'恭喜获奖 · Congratulations!':'恭喜获奖！';
+ claim.textContent=winner.textContent?'请上台领奖 · Please collect your gift':'Please come up to collect your gift';
+ show(2)
+ }
+});
+buttons[3].onclick=async()=>{
+ try{
+ const res=await fetch('art.jpg');if(!res.ok)throw Error();
+ const reader=new FileReader();reader.onload=()=>{
+ const copy=document.documentElement.cloneNode(true);
+ copy.querySelector('style').textContent=copy.querySelector('style').textContent.replace('url(art.jpg)','url('+reader.result+')');
+ copy.querySelector('#save').hidden=true;
+ copy.querySelector('#name').textContent='';
+ copy.querySelector('#congrats').textContent='恭喜获奖！';
+ copy.querySelector('#claim').textContent='Please come up to collect your gift';
+ copy.querySelector('.named')?.classList.remove('named');
+ const link=document.createElement('a');link.download='Gala-2027.html';
+ link.href=URL.createObjectURL(new Blob(['<!doctype html>',copy.outerHTML],{type:'text/html;charset=utf-8'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
+ };reader.readAsDataURL(await res.blob())
+ }catch{alert('Connect to the internet and try saving again.')}
+};
+show(0);wake()
+</script></html>
