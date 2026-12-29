@@ -349,6 +349,15 @@ if(host){
 const wishes={"T":["太行松立初心|May Taihang pines keep you true","山脊载福前行|May blessings travel with you","丹花岁岁安康|May red blooms bring lasting health","借松风送好梦|Let the pines sing you to sleep","越千峰见知己|Find a friend beyond the peaks","愿心中有青山|Carry a mountain in your heart","让山谷记住你|Leave your echo in the valley","翻过山就是春|Spring is one ridge away","愿脚下有新路|Find a new trail this year","听松涛忘烦恼|Lose your worries in the pines","愿来年敢登高|Dare to climb higher this year","把笑声种满山|Fill the hills with laughter"],"K":["昆仑雪润前程|May Kunlun snow bless your journey","玉脉长风送吉|May jade peaks send good fortune","雪峰福伴朝夕|May joy stay from dawn to dusk","摘颗星送给你|A star from the summit for you","愿风雪皆成诗|Turn every snowstorm into a poem","等雪融看花开|Stay for the flowers after the thaw","借月光照归途|Let moonlight guide you home","愿心愿越雪线|Let your wish cross the snowline","乘长风追日出|Ride the wind to sunrise","愿新雪覆旧愁|Let fresh snow bury old worries","踏雪去见春天|Walk through snow to meet spring","向云端许个愿|Send a wish above the clouds"]}
 let paired=[],drawKey='',spun=false,animation=null
 function wheel(list){
+ const counts=new Map()
+ const key=e=>e.name.trim().normalize().toLowerCase()
+ for(const e of list)counts.set(key(e),(counts.get(key(e))||0)+1)
+ const labels=list.map(e=>e.name+(counts.get(key(e))>1?' #'+e.id:''))
+ $('rosterCount').textContent='抽奖名单 · '+labels.length+' '+(labels.length===1?'name':'names')
+ $('namesList').replaceChildren(...labels.map(label=>{
+  const li=document.createElement('li');li.textContent=label;return li
+ }))
+ $('wheelNames').open=false
  const c=$('disc'),ctx=c.getContext('2d'),step=2*Math.PI/list.length
  ctx.setTransform(1,0,0,1,900,900);ctx.clearRect(-900,-900,1800,1800)
  for(let i=0;i<list.length;i++){
@@ -357,20 +366,24 @@ function wheel(list){
   ctx.fillStyle=['#84101a','#b13119','#630912','#a52218'][i%4];ctx.fill()
   ctx.lineWidth=3;ctx.strokeStyle='#efc677';ctx.stroke()
   ctx.translate(562,0);if(Math.sin(i*step)<0)ctx.rotate(Math.PI)
-  ctx.fillStyle='#fff1ca';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+Math.min(84,370*step)+'px Georgia'
-  ctx.fillText(list[i].name,0,0,555);ctx.restore()
+  ctx.fillStyle='#fff1ca';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+Math.min(94,410*step)+'px Georgia'
+  ctx.fillText(labels[i],0,0,555);ctx.restore()
  }
 }
 function present(){
  const {result,winner,me,entries}=state
- const list=entries?entries.filter(e=>e.h===result&&e.ok):paired
+ const candidates=entries?entries.filter(e=>e.h===result&&e.ok):paired
+ const expected=state.board?.wishes?.filter(e=>e.h===result&&e.ok)
+ const ids=new Set(candidates.map(e=>e.id))
+ const complete=expected&&ids.size===expected.length&&expected.every(e=>ids.has(e.id))&&candidates.length===ids.size
+ const list=complete?candidates:[]
  const index=list.findIndex(e=>e.id===winner)
  if(mod&&channel&&list.length)channel.postMessage({op:'wheel',room,side:result,winner,prize:state.prize,list:list.map(({name,id})=>({name,id}))})
  if(host&&!demo&&!list.length&&result!=='tie')channel?.postMessage({op:'needList',room})
  $('lottery').hidden=!list.length
  $('mine').textContent=me.id?'你的号码 · Ticket #'+me.id+' · 请勿关闭 · Keep open for replay':''
  if(result==='tie'){$('lucky').textContent='准备再战 · Rematch';$('prize').textContent='';return}
- const signature=room+'-'+result+'-'+list.map(e=>e.id).join(',')
+ const signature=JSON.stringify([room,round,result,list.map(e=>[e.id,e.name])])
  if(signature!==drawKey){
   drawKey=signature;animation?.cancel();spun=false
   if(list.length)wheel(list)
@@ -381,7 +394,7 @@ function present(){
  $('spin').setAttribute('aria-label',spinTitle)
  if(!winner){
   $('prize').textContent=''
-  $('lucky').textContent=list.length?'':'等待校长抽奖 · Waiting for the principal'
+  $('lucky').textContent=list.length?'':host?'请在同一浏览器打开审核页 · Open the moderator tab in this browser to load names':mod?'正在核对名单 · Checking names…':'等待校长抽奖 · Waiting for the principal'
   return
  }
  const reveal=()=>{
@@ -397,9 +410,9 @@ function present(){
  animation.onfinish=reveal
 }
 $('spin').onclick=()=>{
- if(!state.result||state.winner)return
+ if(!state.result||state.winner||$('lottery').hidden)return
  if(demo){
-  const list=state.entries.filter(x=>x.h===state.result)
+  const list=state.entries.filter(x=>x.h===state.result&&x.ok)
   const lucky=list[Math.floor(Math.random()*list.length)]
   state.winner=lucky.id;state.prize=lucky.msg;present()
  }else if(mod)run('spin')
@@ -438,6 +451,7 @@ function rehearse(){
  function beginRace(delay){
   if(state.start)return
   clearInterval(arrivals)
+  while(b.wishes.length<names.length)arrive()
   if(delay)celebrate()
   state.start=Date.now()+delay;render()
   $('demoTaps').hidden=delay>0

@@ -99,6 +99,13 @@ border:1px solid rgba(var(--rgb),.8);box-shadow:inset 2px 3px 7px rgba(var(--rgb
 #track:after{content:"";position:absolute;inset:0 auto 0 50%;width:2px;background:#36070988;transform:translateX(-50%)}
 #bar{border-radius:0}
 #shares{display:flex;justify-content:space-between;font:bold clamp(14px,2.5vh,30px) system-ui;font-variant-numeric:tabular-nums}
+#wheelNames{margin:6px auto;font-size:clamp(13px,1.9vh,22px)}
+#rosterCount{cursor:pointer;color:#ffe8b6}
+#namesList{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;overflow:auto;max-height:24vh;padding:12px;background:#310308;border-radius:10px;overflow-wrap:anywhere}
+#spin:disabled{opacity:1;cursor:default}
+#spin{overflow:visible}
+#disc{border-radius:50%}
+#final:has(#lottery:not([hidden])) #disc{width:min(49svh,73vw)}
 </style>
 <main>
 <button id="full" aria-label="全屏 · Fullscreen" title="全屏 · Fullscreen" hidden><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button>
@@ -129,5 +136,5 @@ border:1px solid rgba(var(--rgb),.8);box-shadow:inset 2px 3px 7px rgba(var(--rgb
 <div class="K"><b>昆仑 Kunlun</b><output id="totalK"></output>次点击 · TAPS</div>
 </div>
 </section>
-<section id="final" hidden><h1 id="win"></h1><p id="totals"></p><div id="lottery" hidden><button id="spin" aria-label="Gift spin"><canvas id="disc" width="1800" height="1800"></canvas><b>福<br>SPIN</b></button><p id="spinNote"></p></div><div id="prize"></div><h2 id="lucky"></h2><p id="mine"></p><button hidden id="retry">再来一次 · Replay</button><nav id="endNav" hidden><button class="gold" hidden id="again">再来一次 · Replay</button></nav></section>
-<button hidden id="fresh">重置报名 · Reset signups</button><div role="status" id="notice"></div></main><script type="module" src="live.js?v=17"></script></html>
+<section id="final" hidden><h1 id="win"></h1><p id="totals"></p><div id="lottery" hidden><button id="spin" aria-label="Gift spin"><canvas id="disc" width="1800" height="1800"></canvas><b>福<br>SPIN</b></button><p id="spinNote"></p><details id="wheelNames"><summary id="rosterCount"></summary><ul id="namesList"></ul></details></div><div id="prize"></div><h2 id="lucky"></h2><p id="mine"></p><button hidden id="retry">再来一次 · Replay</button><nav id="endNav" hidden><button class="gold" hidden id="again">再来一次 · Replay</button></nav></section>
+<button hidden id="fresh">重置报名 · Reset signups</button><div role="status" id="notice"></div></main><script type="module" src="live.js?v=18"></script></html>
