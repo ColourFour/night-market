@@ -1,7 +1,8 @@
 import QR from './qr.js'
 import {API_BASE} from '../config.js'
 const $=id=>document.getElementById(id), endpoint=new URL('./gala27',API_BASE)
-const args=new URLSearchParams(location.hash.slice(1)), student=args.has('join'), mod=args.has('review'), host=!student&&!mod
+const args=new URLSearchParams(location.hash.slice(1)), params=new URLSearchParams(location.search)
+const demo=params.has('demo'), student=!demo&&args.has('join'), mod=!demo&&!student&&(params.has('moderate')||args.has('review')), host=!student&&!mod
 let room=args.get('join')||args.get('review')||args.get('room'),key='',token=null, state,offset=0,taps=0,round=0,busy=false,timer,ac,previous='',seen='',cursor=0,approved=[],row=0
 const team=h=>h==='T'?'太行 Taihang':'昆仑 Kunlun'
 const show=id=>{for(const el of document.querySelectorAll('main>section, main>form'))el.hidden=el.id!==id}
@@ -10,7 +11,7 @@ if(student){
 }else if(mod){
  show('login');$('enter').textContent='进入 · Enter'
 }
-const pair=host?crypto.randomUUID():args.get('pair')
+const pair=!demo&&!student?'projector-v4':null
 const channel=pair&&window.BroadcastChannel?new BroadcastChannel('gala27-'+pair):null
 let armed=0
 function disarm(){
@@ -49,13 +50,14 @@ function gong(){
 }
 function qr(){
  const base=location.href.split('#')[0]
- $('endMod').href=$('mod').href=base+'#review='+room+(channel?'&pair='+pair:'')
- const q=new QR(0,0);q.addData(base+'#join='+room);q.make()
+
+ const q=new QR(0,0);q.addData(demo?base:base+'#join='+room);q.make()
  const c=document.querySelector('canvas'),n=q.getModuleCount(),ctx=c.getContext('2d')
  c.height=c.width=(n+8)*8;ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.width);ctx.fillStyle='black'
  for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(q.isDark(i,j))ctx.fillRect((j+4)*8,(i+4)*8,8,8)
 }
 async function request(op,extra={}){
+ if(demo)throw Error('Rehearsal is offline')
  const headers={'Content-Type':'application/json'}
  if(key)headers.Authorization='Bearer '+key
  const start=Date.now(),res=await fetch(endpoint,{method:'POST',headers,body:JSON.stringify({op,r:room,p:token,...extra}),signal:AbortSignal.timeout(6500)})
@@ -73,7 +75,7 @@ async function run(op,extra){
  clearTimeout(timer);busy=true
  try{
  if(op==='fresh'){
- room=(await request('fresh')).code;history.replaceState(null,'','#review='+room+(pair?'&pair='+pair:''));op='stage';seen=''
+ room=(await request('fresh')).code;history.replaceState(null,'','?moderate=1');op='stage';seen=''
  }
  if(mod&&!room)room=(await request('wall')).code
  const racing=student&&state?.start&&!state.result&&remaining()>0&&remaining()<=15000
@@ -150,6 +152,7 @@ function render(){
  tick()
  }else if(mod||host){
  approved=b.wishes.filter(w=>w.ok)
+ if(host)$('qr').style.setProperty('--size',(35-Math.min(1,approved.length/16)*13)+'vh')
  const ok=h=>approved.filter(w=>w.h===h).length;
  $(mod?'statsMod':'stats').textContent='太行 '+b.T+' 人 / '+ok('T')+' 愿　✦　昆仑 '+b.K+' 人 / '+ok('K')+' 愿'+(mod?'　·　待审核 '+(b.wishes.length-approved.length):'')
  if(mod){
@@ -171,8 +174,58 @@ setInterval(()=>{
  if(!host||!approved.length||$('stage').hidden)return
  const w=approved[cursor++%approved.length],el=document.createElement('div'),wall=$('wall')
  el.className='bullet '+w.h;el.dataset.id=w.id;el.textContent=(w.h==='T'?'太行':'昆仑')+'  ✦  '+w.msg
- el.style.top=(row++%5*20)+'%';wall.append(el);if(el.offsetWidth>wall.clientWidth*.55)el.style.fontSize='clamp(15px,1.45vw,27px)'
+ wall.append(el);if(el.offsetWidth>wall.clientWidth*.55)el.style.fontSize='clamp(15px,1.45vw,27px)'
+ const gap=(wall.clientHeight-$('qr').offsetHeight)/2
+ const laneHeight=el.offsetHeight+4,lanes=Math.max(1,Math.floor(gap/laneHeight))
+ const i=row++%(2*lanes)
+ el.style.top=(i%2?wall.clientHeight-el.offsetHeight:0)+(i%2?-1:1)*Math.floor(i/2)*laneHeight+'px'
  const distance=wall.clientWidth+el.offsetWidth
  el.animate([{transform:'translateX(0)'},{transform:'translateX(-'+distance+'px)'}],{duration:distance/wall.clientWidth*11500}).onfinish=()=>el.remove()
 },1350)
-if(!mod)run()
+if(demo)rehearse()
+else if(!mod)run()
+function rehearse(){
+ const wishes=['新年快乐，太行加油！','昆仑展翅，直上云霄！','More snow days in 2027!','愿大家都能得偿所愿','一起奔赴新的一年！','Go Eagles!','愿每一次努力都有收获','新的一年，平安喜乐','Let’s go, wolves!','愿我们一路有光','太行必胜！','May our dreams take flight','愿新的一年天天开心','昆仑加油！','Good luck on your exams!','祝大家新年快乐！']
+ const b={T:0,K:0,ts:0,ks:0,wishes:[]}
+ state={me:{},board:b,start:null,result:null}
+ $('demoFlag').hidden=false
+ $('again').hidden=false
+ $('again').onclick=()=>location.reload()
+ $('scan').textContent='彩排 · Demo QR'
+ $('hint').textContent='点击福字开始模拟 · Press START to simulate the race'
+ $('strike').hidden=false
+ qr()
+ function arrive(){
+  const i=b.wishes.length,h=i%2?'K':'T'
+  b[h]++;b.wishes.push({h,id:101+i,msg:wishes[i],ok:true});render()
+ }
+ arrive();arrive()
+ const arrivals=setInterval(()=>{arrive();if(b.wishes.length===wishes.length)clearInterval(arrivals)},850)
+ for(const h of ['T','K'])$('boost'+h).onclick=()=>{
+  if(remaining()<=15000&&remaining()>0&&!state.result){b[h==='T'?'ts':'ks']++;render()}
+ }
+ $('strike').onclick=()=>{
+  if(state.start)return
+  clearInterval(arrivals);gong()
+  state.start=Date.now()+6000;render()
+  const bias=Math.random()<.5?-1:1
+  const race=setInterval(()=>{
+   const t=remaining()
+   if(t>15000)return
+   if(t<=0){
+    clearInterval(race);$('demoTaps').hidden=true
+    state.result=b.ts===b.ks?'tie':b.ts>b.ks?'T':'K'
+    const pool=b.wishes.filter(w=>w.h===state.result)
+    const winner=pool[Math.floor(Math.random()*pool.length)]
+    state.winner=winner?.id;state.prize=winner?.msg
+   }else{
+    $('demoTaps').hidden=false
+    const swing=bias*Math.cos((15000-t)/1300)*.24
+    for(let i=0;i<Math.max(2,b.T+b.K);i++){
+     if(Math.random()<.55)b[Math.random()<.5+swing?'ts':'ks']++
+    }
+   }
+   render()
+  },160)
+ }
+}
