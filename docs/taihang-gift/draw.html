@@ -8,7 +8,7 @@ small{letter-spacing:.18em;font: bold clamp(10px,1.5svh,16px) Georgia;letter-spa
 button,a,select{font:inherit;color:inherit;cursor:pointer;text-decoration:none;background:#41050ae6;border:1px solid #c08b49;border-radius:99px;padding:8px 16px}
 button:hover,a:hover,select:hover{border-color:#fff3cf;box-shadow:0 0 20px #ffc65055}
 nav{display:flex;gap:7px;flex-wrap:wrap;justify-content:center}
-#wheel{width:min(54svh,49vw);aspect-ratio:1;border:0;position:relative;padding:0;background:radial-gradient(#c04422,#570007 65%,#ebba66 66%,#6b2307 68%,#ffda82 70%);box-shadow:0 0 0 2px #f6c469,0 0 0 6px #781910,0 0 0 7px #c48339,0 8px 42px #270000;isolation:isolate;margin:12px}
+#wheel{border-radius:50%;width:min(54svh,49vw);aspect-ratio:1;border:0;position:relative;padding:0;background:radial-gradient(#c04422,#570007 65%,#ebba66 66%,#6b2307 68%,#ffda82 70%);box-shadow:0 0 0 2px #f6c469,0 0 0 6px #781910,0 0 0 7px #c48339,0 8px 42px #270000;isolation:isolate;margin:12px}
 canvas{width:100%;display:block}
 #wheel:after{content:'';position:absolute;top:-10px;left:45%;width:10%;height:12%;background:linear-gradient(90deg,#ba681d,#fff6ac 50%,#c67320 51%,#ffe89e);clip-path:polygon(0 15%,50% 0,100% 15%,50% 100%)}
 #gong{position:absolute;inset:35%;border-radius:50%;display:grid;align-content:center;background:radial-gradient(circle,#ffd988 12%,#ac631a 46%,#ffdc83 51%,#985015 57%,#f8d385 61%,#683112 66%,#e7aa49 69%);color:#5a1306;box-shadow:0 4px 14px #330000;line-height:1;font:bold min(5svh,5vw) Georgia}
@@ -25,23 +25,23 @@ article{background:linear-gradient(90deg,#c58a47,#fff1ca 7%,#fff5db 50%,#fff1ca 
 .row{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;padding:9px;border-bottom:1px solid #bf854552;font:bold clamp(15px,2.4svh,26px) Georgia;overflow-wrap:anywhere}
 .row span:first-child{text-align:right}.row span:last-child{text-align:left}
 aside{position:absolute;top:0;bottom:0;width:18px;background:linear-gradient(90deg,#591407,#df9644,#73240c,#340200);border-block:12px solid #ffd272;left:-9px}
-aside:last-child{left:auto;right:-9px}
+aside:last-of-type{left:auto;right:-9px}
 aside:before{content:'';position:absolute;top:40%;right:100%;width:min(20vw,280px);aspect-ratio:1;border:3px solid #e7bd69;border-radius:50%;background:url(art.jpg) 0 48%/375% auto;transform:translateY(-50%);box-shadow:0 0 40px #f7933866}
-aside:last-child:before{left:100%;background-position:100% 48%}
+aside:last-of-type:before{left:100%;background-position:100% 48%}
 @keyframes open{from{clip-path:inset(0 50%)}to{clip-path:inset(0)}}
 @keyframes pull{from{transform:translateX(var(--from))}}
 @keyframes hit{50%{transform:scale(1.26);filter:brightness(1.6)}}
 @media(prefers-reduced-motion:no-preference){
 [open] article{animation:open 1.35s ease-in-out}
 [open] aside{--from:calc(50 * var(--width));animation:pull 1.35s ease-in-out}
-[open] aside:last-child{--from:calc(-50 * var(--width))}
+[open] aside:last-of-type{--from:calc(-50 * var(--width))}
 .hit{animation:hit .5s}
 }
 @media(max-aspect-ratio:1/1){
 body{background-size:100% auto;background-position:center top}
 main{justify-content:flex-start;padding-top:13vw;gap:2svh}
 #wheel{width:min(84vw,49svh)}#gong{font-size:min(9vw,5svh)}
-#result{width:90vw}aside:before{top:-6%;width:17vw;right:-16vw}aside:last-child:before{left:-16vw}
+#result{width:90vw}aside:before{top:-6%;width:17vw;right:-16vw}aside:last-of-type:before{left:-16vw}
 button,a,select{font-size:13px;padding:9px}
 small{letter-spacing:.08em}h1{font-size:7vw}
 }
@@ -128,7 +128,7 @@ function reveal(){
  for(let v of [n,'→',loop[(i+1)%loop.length]]){let s=document.createElement('span');s.textContent=v;row.append(s)}
  box.append(row)
  })
- $('result').showModal();$('result').style.setProperty('--width',$('result').offsetWidth/100+'px');box.scrollTop=0
+ $('result').showModal();$('result').style.setProperty('--width',$('result').offsetWidth/100+'px');box.scrollTop=0;box.nextElementSibling.textContent=box.scrollHeight>box.clientHeight?'↕ 滚动查看全部 '+loop.length+' 组 · Scroll for all '+loop.length+' gifts':'岁岁平安 ✦ 万事如意'
 }
 $('last').onclick=reveal
 $('closeScroll').onclick=()=>$('result').close()
