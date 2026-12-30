@@ -13,6 +13,24 @@ if(student&&!demo){
 }
 const pair=!demo&&!student?'projector-v4':null
 const channel=pair&&window.BroadcastChannel?new BroadcastChannel('gala27-'+pair):null
+const passKey='gala27.projector'
+let savedPass=null,autoAt=0,waitSpin=null
+function rememberPass(code,pass){
+ savedPass={code,pass,expires:Date.now()+86400000}
+ try{localStorage.setItem(passKey,JSON.stringify(savedPass))}catch{}
+}
+function projectorPass(){
+ if(!host||demo||!room)return
+ if(savedPass?.code!==room){
+  try{savedPass=JSON.parse(localStorage.getItem(passKey))}catch{}
+ }
+ if(savedPass?.code===room&&savedPass.expires>Date.now())return savedPass.pass
+}
+if(host&&!demo&&args.has('screen')){
+ const [code,pass]=args.get('screen').split('.')
+ if(code&&pass)rememberPass(code,pass)
+ history.replaceState(null,'',location.pathname+location.search)
+}
 let armed=0
 function disarm(){
  armed=0;$('strike').hidden=true
@@ -95,7 +113,7 @@ async function request(op,extra={}){
  if(demo)throw Error('Rehearsal is offline')
  const headers={'Content-Type':'application/json'}
  if(key)headers.Authorization='Bearer '+key
- const start=Date.now(),res=await fetch(endpoint,{method:'POST',headers,body:JSON.stringify({op,r:room,p:token,...extra}),signal:AbortSignal.timeout(6500)})
+ const start=Date.now(),res=await fetch(endpoint,{method:'POST',headers,body:JSON.stringify({op,r:room,p:token,projector:projectorPass(),...extra}),signal:AbortSignal.timeout(6500)})
  const x=await res.json()
  if(!res.ok)throw Error(x.error||'Connection error')
  if(x.now){
@@ -176,6 +194,11 @@ async function run(op,extra){
  failures=0;active=true;$('key').value='';$('notice').textContent=''
  if(x.round!==round||op==='fresh'){round=x.round;taps=0;paired=[];animation?.cancel();animation=null;spun=false;drawKey=''}
  if(host&&state?.winner&&x.code===state.code&&x.round===state.round&&x.result===state.result&&!x.winner){x.winner=state.winner;x.prize=state.prize}
+ if(mod&&x.projectorPass){
+  if(savedPass?.code!==room||savedPass.pass!==x.projectorPass)rememberPass(room,x.projectorPass)
+  $('projectorLink').href='./live.html#screen='+room+'.'+x.projectorPass
+ }
+ if(host&&x.entries?.length)paired=x.entries
  state=x;if(x.me.sent)choice='';taps=Math.max(taps,x.me.taps||0);render()
   }catch(e){
   failures++
@@ -229,6 +252,11 @@ function positionRope(taihang,kunlun){
 }
 window.addEventListener('resize',()=>{if(state?.board&&!$('race').hidden)positionRope(state.board.ts,state.board.ks)})
 function tick(){
+ if(host&&previous==='final'&&state?.result&&!state.winner&&autoAt){
+  const left=Math.ceil((autoAt-Date.now())/1000)
+  if(left>0)$('lucky').textContent='自动抽奖 · Auto spin in '+left+'s'
+  else if(Date.now()>=requestedUntil&&!$('spin').disabled)$('spin').onclick()
+ }
  if(previous==='scores'&&Date.now()>=scoreUntil){render();return}
  if(!state?.start||state.result)return
  const t=remaining(),waiting=t>15000
@@ -295,12 +323,13 @@ function render(){
   $('closedText').textContent=start?'报名已截止 · Entries closed':'报名已满 · All 200 spots are taken'
   return
  }
+ if(!result){autoAt=0;waitSpin?.cancel();waitSpin=null}
  const phase=result?'final':start?'race':mod?'moderate':host?'stage':(me.id||choice)?'player':'join'
  show(phase)
  $('fresh').hidden=!mod
  $('title').textContent=result?'2027 · 新年大礼':start?'学院拔河 · Tap Race':'2027 山间心愿 · Wish Wall'
  if(result){
- if(previous!=='final'){drawKey='';spun=false;requestedUntil=0;$('prize').textContent='';$('lucky').textContent='';$('final').classList.remove('revealed')}
+ if(previous!=='final'){autoAt=host?Date.now()+8000:0;drawKey='';spun=false;requestedUntil=0;$('prize').textContent='';$('lucky').textContent='';$('final').classList.remove('revealed')}
  $('win').textContent=result==='tie'?'平局 · Tie':team(result)+' 胜出 · Wins!'
  $('totals').textContent=b?'太行 Taihang '+b.ts+'  ·  '+b.ks+' Kunlun 昆仑':''
  $('retry').hidden=!mod;$('endNav').hidden=!host
@@ -308,7 +337,7 @@ function render(){
  if(mod){
   $('lottery').hidden=true
   $('title').textContent='拔河成绩 · Final scores'
-  $('mine').textContent=winner?'抽奖结束 · Draw complete':'请在大屏抽奖 · Spin on the projector'
+  $('mine').textContent=winner?'抽奖结束 · Draw complete':'大屏自动抽奖 · Automatic draw on screen'
  }else present()
  }else if(start){
  $('board').hidden=student
@@ -519,7 +548,7 @@ function present(fromRelay=false){
  if(host&&!fromRelay&&!demo&&!complete)channel?.postMessage({op:'needList',room,round})
  $('lottery').hidden=!host||!list.length||$('final').classList.contains('revealed')
  if(host&&list.length)$('again').hidden=false
- if(host&&$('final').classList.contains('revealed'))return
+ if(host&&$('final').classList.contains('revealed')){$('title').textContent='恭喜获奖 · Congratulations!';return}
  $('mine').textContent=me.id?'你的号码 · Ticket #'+me.id+' · 请勿关闭 · Keep open for replay':''
  const signature=JSON.stringify([room,round,result,list.map(e=>[e.id,e.name])])
  if(signature!==drawKey){
@@ -532,21 +561,24 @@ function present(fromRelay=false){
  $('spinNote').textContent=!winner&&Date.now()<requestedUntil?'正在抽奖 · Drawing…':spinTitle
  $('spin').setAttribute('aria-label',spinTitle)
  if(host&&!complete){
-  $('lucky').textContent='请在同一浏览器打开审核页 · Keep the moderator tab open in this browser to load names'
+  $('lucky').textContent=''
   return
  }
  if(!winner){
   $('prize').textContent=''
-  $('lucky').textContent=list.length?'':host?'请在同一浏览器打开审核页 · Open the moderator tab in this browser to load names':mod?'正在核对名单 · Checking names…':'等待校长抽奖 · Waiting for the principal'
+  if(!host)$('lucky').textContent='等待抽奖 · Draw coming up'
+  else if(Date.now()>=autoAt)$('lucky').textContent=''
   return
  }
+ autoAt=0
  const reveal=()=>{
   if(drawKey!==signature||state.winner!==winner||previous!=='final')return
   if(host){
    $('lottery').hidden=true
    $('final').classList.add('revealed')
    $('prize').textContent=list[index].name
-   $('lucky').textContent='恭喜获奖 · Grand prize #'+winner
+   $('title').textContent='恭喜获奖 · Congratulations!'
+   $('lucky').textContent='新年大奖 · Grand prize #'+winner
    $('mine').textContent=state.prize?'“'+displayWish(state.prize)+'”':''
    $('again').disabled=false
    celebrate(false)
@@ -556,12 +588,14 @@ function present(fromRelay=false){
   $('prize').textContent=(index>=0?list[index].name+(mod?' · '+list[index].home:'')+'  ':'')+'“'+displayWish(state.prize)+'”'
   if(winner===me.id)$('mine').textContent='恭喜！请出示此页领奖 · Show your teacher this ticket!'
  }
- if(host&&index<0){$('lottery').hidden=true;$('lucky').textContent='请在同一浏览器打开审核页 · Keep the moderator tab open in this browser';return}
+ if(host&&index<0)return
  if(index<0){if(!spun){spun=true;setTimeout(()=>{if(drawKey===signature)reveal()},5200)}else if($('lucky').textContent.includes('Grand prize'))reveal();return}
  if(spun){if(winner===me.id)$('mine').textContent='恭喜！请出示此页领奖 · Show your teacher this ticket!';return}
  spun=true;$('lucky').textContent='';$('prize').textContent=''
+ const initial=waitSpin?((waitSpin.currentTime||0)%900)*.4:0
+ waitSpin?.cancel();waitSpin=null
  const angle=2520-360*index/list.length
- animation=$('disc').animate([{transform:'rotate(0deg)'},{transform:'rotate('+angle+'deg)'}],{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?100:4800,easing:'cubic-bezier(.12,.62,.18,1)',fill:'forwards'})
+ animation=$('disc').animate([{transform:'rotate('+initial+'deg)'},{transform:'rotate('+angle+'deg)'}],{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?100:4800,easing:'cubic-bezier(.12,.62,.18,1)',fill:'forwards'})
  animation.onfinish=reveal
 }
 $('spin').onclick=()=>{
@@ -572,9 +606,12 @@ $('spin').onclick=()=>{
   const lucky=list[Math.floor(Math.random()*list.length)]
   state.winner=lucky.id;state.prize=lucky.msg;present()
  }else{
+  autoAt=Date.now()
   requestedUntil=Date.now()+8000
+  if(!waitSpin&&!matchMedia('(prefers-reduced-motion: reduce)').matches)waitSpin=$('disc').animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:900,iterations:Infinity})
   present()
-  channel?.postMessage({op:'spin',room,round})
+  if(projectorPass())run('wall',{draw:true,round})
+  else channel?.postMessage({op:'spin',room,round})
  }
 }
 function practice(){
