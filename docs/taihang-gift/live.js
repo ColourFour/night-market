@@ -97,10 +97,16 @@ async function request(op,extra={}){
  if(!res.ok)throw Error(x.error||'Connection error')
  if(x.now){
  lastLatency=Date.now()-start
+ latencySamples.push(lastLatency);if(latencySamples.length>7)latencySamples.shift()
  const delta=x.now-(start+Date.now())/2
- if(!state||(lastLatency<900&&(!state.start||remaining()>15500||state.result)))offset=state?offset*.65+delta*.35:delta
+ if(!state||(lastLatency<=Math.min(...latencySamples)+150&&(!state.start||remaining()>15500||state.result)))offset=state?offset*.65+delta*.35:delta
  }
  return x
+}
+const latencySamples=[]
+function latencyLabel(){
+ const sorted=latencySamples.slice().sort((a,b)=>a-b)
+ return 'API '+lastLatency+' ms'+(sorted.length>=3?' · median '+sorted[Math.floor(sorted.length/2)]+' ms':'')
 }
 let failures=0,choice='',sentFinal='',lastLatency=0
 const jitter=(min,range)=>min+Math.random()*range
@@ -187,7 +193,7 @@ $('send').onsubmit=e=>{
  e.preventDefault()
  const data={house:state.me.house||choice,wish:new FormData(e.target).get('wish'),name:$('studentName').value.trim(),home:$('home').value.trim()}
  if(!data.name||!data.home)return
- if(demo){state.me.sent=state.me.ok=true;render();$('status').textContent='模拟报名成功 · Preview only, no data saved';return}
+ if(demo){state.me.sent=state.me.ok=true;practice();return}
  run('wish',data)
 }
 $('go').onclick=()=>{disarm();celebrate();run('start')}
@@ -202,6 +208,7 @@ const remaining=()=>state.start+15000-Date.now()-offset
 let lastTap=-Infinity
 $('tap').onpointerdown=e=>{
  e.preventDefault()
+ if(demo&&student&&!state.start){practice();return}
  if(!state.me.ok||state.result||remaining()>15000||remaining()<=0||!e.isPrimary||performance.now()-lastTap<100)return
  lastTap=performance.now();taps=Math.min(150,taps+1);$('tap').animate([{transform:'scale(.92)'},{transform:'scale(1)'}],130)
 }
@@ -221,6 +228,16 @@ function tick(){
  if(previous==='scores'&&Date.now()>=scoreUntil){render();return}
  if(!state?.start||state.result)return
  const t=remaining(),waiting=t>15000
+ if(t<=0&&student&&demo){
+  state.start=null
+  $('cue').textContent='练习结束 · Practice complete'
+  $('clock').textContent=taps+(taps===1?' tap':' taps')
+  $('count').textContent=team(state.me.house)
+  $('tap').hidden=false
+  $('tap').style.fontSize='min(5vw,24px)'
+  $('tap').textContent='再来一次 · Retry'
+  return
+ }
  if(t<=0)finishBatch()
  $('duel').classList.toggle('pulling',!waiting&&t>0&&!student)
  $('cue').textContent=waiting?'拔河倒计时 · Race starts in':t>0?'全力冲刺 · TAP!':'计分中 · Final scores…'
@@ -233,7 +250,7 @@ function review(wishes){
  const sig=JSON.stringify(wishes);if(sig===seen)return;seen=sig
  const q=$('queue');q.replaceChildren()
  for(const w of wishes.slice().sort((a,b)=>Number(a.ok)-Number(b.ok))){
- const d=document.createElement('div');d.textContent=team(w.h)+' · '+w.name+' / '+w.home+' · '+w.msg
+ const d=document.createElement('div');d.textContent=team(w.h)+' · '+w.name+' / '+w.home+' · '+displayWish(w.msg)
  const nav=document.createElement('nav')
  for(const ok of w.ok?[false]:[true,false]){
  const btn=document.createElement('button');btn.textContent=ok?'✓ 通过 Approve':'× 隐藏 Hide';btn.onclick=()=>run('review',{id:w.id,ok});nav.append(btn)
@@ -285,11 +302,12 @@ function render(){
   $('retry').hidden=!mod;$('endNav').hidden=!host;$('again').hidden=!demo&&!(host&&channel&&(paired.length||result==='tie'))
  }else if(start){
  $('board').hidden=student
+ if(student&&previous!=='race')window.scrollTo(0,0)
  if(host&&previous!=='race'){disarm();if(remaining()>15000&&!demo)celebrate(false)}
  if(b){
  $('left').textContent='太行 Taihang '+b.ts;$('right').textContent=b.ks+' Kunlun 昆仑'
  positionRope(b.ts,b.ks)
- if(mod)$('diagnostics').textContent=(b.active||0)+' tapping · '+lastLatency+' ms'
+ if(mod)$('diagnostics').textContent=(b.active||0)+' tapping · '+latencyLabel()
  }
  tick()
  }else if(mod||host){
@@ -309,7 +327,7 @@ function render(){
   $('scan').textContent=approved.length>=200?'已满 · Full':'扫码报名 · Scan to sign up'
  }
  if(mod){
-  $('health').textContent=approved.length+' / 200 · '+(200-approved.length)+' spots left · '+lastLatency+' ms'
+  $('health').textContent=approved.length+' / 200 · '+(200-approved.length)+' spots left · '+latencyLabel()
   const locked=!ok('T')||!ok('K')
   $('go').disabled=$('arm').disabled=locked
   $('arm').hidden=!channel
@@ -323,8 +341,8 @@ function render(){
  for(const [i,line] of wishes[me.house||choice].entries()){
  const [zh,en]=line.split('|'),label=document.createElement('label')
  const radio=document.createElement('input');radio.type='radio';radio.name='wish';radio.value=zh;radio.required=true
- const desc=document.createElement('span');desc.textContent=en
- label.append(radio,zh,desc);$('choices').append(label)
+ const desc=document.createElement('span');desc.textContent=englishWishes[zh]?zh:en
+ label.append(radio,displayWish(zh),desc);$('choices').append(label)
  }
  }
  $('badge').textContent=team(me.house||choice)+(me.id?' · #'+me.id:'');$('send').hidden=me.sent
@@ -376,7 +394,8 @@ function fillWall(){
   if(!live.has(item.id)){w=item;break}
  }
  if(!w)return
- const base=Math.max(62,Math.min(118,width*.068,height*.255))
+ const english=englishWishes[w.msg]
+ const base=Math.max(62,Math.min(118,width*.068,height*.255))*(english?1.32:1)
  let best=null
  for(let n=0;n<150;n++){
   const r=Math.round(Math.max(30,base*(n<80?.44+Math.random()*.12:.39)))
@@ -397,9 +416,26 @@ function fillWall(){
  el.type='button';el.className='bubble '+w.h;el.dataset.id=w.id
  const split=/^(太行|昆仑|玉脉|雪峰|山脊|丹花)/.test(w.msg)?2:3
  el.textContent=w.msg.slice(0,split)+'\n'+w.msg.slice(split)
- el.setAttribute('aria-label',team(w.h)+' · '+w.msg)
+ el.setAttribute('aria-label',team(w.h)+' · '+displayWish(w.msg))
  el.style.cssText='width:'+2*r+'px;left:'+(x-r)+'px;top:'+(y-r)+'px;--font:'+Math.max(11,Math.floor(r*(split===2?.395:.45)))+'px'
- el.onclick=()=>burst(el);field.append(el)
+ if(english){
+  const words=english.split(' ')
+  const lines=[0,2,4].map(i=>words.slice(i,i+2).join(' '))
+  el.textContent=lines.join('\n')
+  el.style.letterSpacing='normal'
+  el.style.fontFamily='Georgia, serif'
+  el.style.textAlign='center'
+  el.style.fontSize=Math.floor(r*.26)+'px'
+ }
+ field.append(el)
+ if(english){
+  const content=document.createRange()
+  content.selectNodeContents(el)
+  const rect=content.getBoundingClientRect()
+  const factor=Math.min(1,r*1.61/rect.width,r*1.15/rect.height)
+  if(factor<1)el.style.fontSize=(Math.floor(r*.26)*factor)+'px'
+ }
+ el.onclick=()=>burst(el)
  if(!still){
   el.animate([{scale:.35,opacity:0},{scale:1.06,opacity:1,offset:.72},{scale:1}],{duration:510,easing:'ease-out'})
   el.animate([{transform:'translate(-3px,4px)'},{transform:'translate(3px,-4px)'}],{duration:2400+Math.random()*2000,iterations:Infinity,direction:'alternate',easing:'ease-in-out',delay:-Math.random()*3000})
@@ -409,6 +445,22 @@ if(host){
  new ResizeObserver(()=>{field.querySelectorAll('.bubble').forEach(el=>el.remove())}).observe(field)
  setInterval(fillWall,165)
 }
+// Retain the server-approved preset keys across old and new clients.
+const englishWishes={
+ "山脊载福前行": "May luck follow every Taihang trail",
+ "借松风送好梦": "May pine winds bring sweet dreams",
+ "愿心中有青山": "Carry green hills in your heart",
+ "翻过山就是春": "Spring waits beyond the next ridge",
+ "听松涛忘烦恼": "Let tall pines hush your worries",
+ "把笑声种满山": "May our laughter fill the hills",
+ "昆仑雪润前程": "May Kunlun snow bless your journey",
+ "摘颗星送给你": "A summit star shines for you",
+ "等雪融看花开": "May flowers follow every winter thaw",
+ "愿心愿越雪线": "May your dreams cross the snowline",
+ "愿新雪覆旧愁": "Let fresh snow bury old worries",
+ "向云端许个愿": "Send a wish above the clouds"
+}
+const displayWish=key=>englishWishes[key]||key
 const wishes={"T":["太行松立初心|May Taihang pines keep you true","山脊载福前行|May blessings travel with you","丹花岁岁安康|May red blooms bring lasting health","借松风送好梦|Let the pines sing you to sleep","越千峰见知己|Find a friend beyond the peaks","愿心中有青山|Carry a mountain in your heart","让山谷记住你|Leave your echo in the valley","翻过山就是春|Spring is one ridge away","愿脚下有新路|Find a new trail this year","听松涛忘烦恼|Lose your worries in the pines","愿来年敢登高|Dare to climb higher this year","把笑声种满山|Fill the hills with laughter"],"K":["昆仑雪润前程|May Kunlun snow bless your journey","玉脉长风送吉|May jade peaks send good fortune","雪峰福伴朝夕|May joy stay from dawn to dusk","摘颗星送给你|A star from the summit for you","愿风雪皆成诗|Turn every snowstorm into a poem","等雪融看花开|Stay for the flowers after the thaw","借月光照归途|Let moonlight guide you home","愿心愿越雪线|Let your wish cross the snowline","乘长风追日出|Ride the wind to sunrise","愿新雪覆旧愁|Let fresh snow bury old worries","踏雪去见春天|Walk through snow to meet spring","向云端许个愿|Send a wish above the clouds"]}
 let sentWheel='',paired=[],drawKey='',spun=false,animation=null
 function wheel(list){
@@ -463,7 +515,7 @@ function present(){
  }
  const reveal=()=>{
   $('lucky').textContent='大奖 · Grand prize #'+winner
-  $('prize').textContent=(index>=0?list[index].name+(mod?' · '+list[index].home:'')+'  ':'')+'“'+state.prize+'”'
+  $('prize').textContent=(index>=0?list[index].name+(mod?' · '+list[index].home:'')+'  ':'')+'“'+displayWish(state.prize)+'”'
   if(winner===me.id)$('mine').textContent='恭喜！请出示此页领奖 · Show your teacher this ticket!'
  }
  if(index<0){if(!spun){spun=true;setTimeout(()=>{if(drawKey===signature)reveal()},5200)}else if($('lucky').textContent.includes('Grand prize'))reveal();return}
@@ -482,8 +534,17 @@ $('spin').onclick=()=>{
  }else if(mod)run('spin')
  else channel?.postMessage({op:'spin',room})
 }
+function practice(){
+ taps=0;lastTap=-Infinity;state.start=Date.now()+3000
+ $('tap').style.fontSize=''
+ $('tap').textContent='加油 TAP'
+ render()
+}
 if(demo&&student){
- $('demoFlag').hidden=false;state={me:{}};render()
+ $('demoFlag').hidden=false
+ $('demoFlag').textContent='单机练习 · Solo practice · Not linked to screen'
+ $('player').querySelector('p:last-child').textContent='报名后倒计时 3 秒 · Practice starts 3 seconds after signup.'
+ state={me:{}};render()
 }else if(demo)rehearse()
 else if(!mod)run()
 function rehearse(){
