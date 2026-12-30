@@ -19,13 +19,16 @@ function disarm(){
  if(mod)channel?.postMessage({op:'off',room})
 }
 if(channel)channel.onmessage=({data})=>{
- if(data.room!==room||!state||previous==='scores')return
- if(data.op==='needList'&&mod&&state.result){sentWheel='';present();return}
+ if(data.room!==room||!state||(['needList','wheel','spin','replay'].includes(data.op)&&data.round!==round))return
+ if(data.op==='needList'&&mod&&state.result){sentWheel='';sendRoster();return}
  if(data.op==='replay'&&mod&&state.result&&data.round===round){run('retry',{round});return}
  if(data.op==='wheel'&&host&&state.result===data.side){
-  paired=data.list;$('again').hidden=false;if(data.winner){state.winner=data.winner;state.prize=data.prize}present();return
+  paired=data.list
+  if(data.winner){state.winner=data.winner;state.prize=data.prize}
+  if(previous==='final')present(true)
+  return
  }
- if(data.op==='spin'&&mod&&state.result&&!state.winner){run('spin');return}
+ if(data.op==='spin'&&mod&&state.result&&state.result!=='tie'&&!state.winner){run('spin');return}
  if(state.start)return
  if(host){
   $('strike').hidden=data.op!=='arm'
@@ -172,6 +175,7 @@ async function run(op,extra){
  if(host&&(!active||room!==x.code)){paired=[];drawKey="";room=x.code;disarm();qr();cursor=0}
  failures=0;active=true;$('key').value='';$('notice').textContent=''
  if(x.round!==round||op==='fresh'){round=x.round;taps=0;paired=[];animation?.cancel();animation=null;spun=false;drawKey=''}
+ if(host&&state?.winner&&x.code===state.code&&x.round===state.round&&x.result===state.result&&!x.winner){x.winner=state.winner;x.prize=state.prize}
  state=x;if(x.me.sent)choice='';taps=Math.max(taps,x.me.taps||0);render()
   }catch(e){
   failures++
@@ -271,6 +275,7 @@ function showTotals(board){
 function render(){
  const {me,board:b,start,result,winner,prize}=state
  const id=room+'-'+round+'-'+start
+ if(mod&&result)sendRoster()
  if(result&&scoreRound!==id){
   scoreRound=id
   scoreUntil=winner?0:Math.min(Date.now()+7000,start+24000-offset)
@@ -295,11 +300,16 @@ function render(){
  $('fresh').hidden=!mod
  $('title').textContent=result?'2027 · 新年大礼':start?'学院拔河 · Tap Race':'2027 山间心愿 · Wish Wall'
  if(result){
- if(previous!=='final'){drawKey='';spun=false}
+ if(previous!=='final'){drawKey='';spun=false;requestedUntil=0;$('prize').textContent='';$('lucky').textContent='';$('final').classList.remove('revealed')}
  $('win').textContent=result==='tie'?'平局 · Tie':team(result)+' 胜出 · Wins!'
  $('totals').textContent=b?'太行 Taihang '+b.ts+'  ·  '+b.ks+' Kunlun 昆仑':''
- present()
-  $('retry').hidden=!mod;$('endNav').hidden=!host;$('again').hidden=!demo&&!(host&&channel&&(paired.length||result==='tie'))
+ $('retry').hidden=!mod;$('endNav').hidden=!host
+ $('again').hidden=!demo&&!(host&&channel&&(paired.length||result==='tie'))
+ if(mod){
+  $('lottery').hidden=true
+  $('title').textContent='拔河成绩 · Final scores'
+  $('mine').textContent=result==='tie'?'平局 · Tie':winner?'抽奖结束 · Draw complete':'请在大屏抽奖 · Spin on the projector'
+ }else present()
  }else if(start){
  $('board').hidden=student
  if(student&&previous!=='race')window.scrollTo(0,0)
@@ -485,7 +495,18 @@ function wheel(list){
   ctx.fillText(labels[i],0,0,555);ctx.restore()
  }
 }
-function present(){
+let requestedUntil=0
+function sendRoster(){
+ if(!mod||!channel||!state.result||state.result==='tie')return
+ const {result,winner,prize,entries}=state
+ const list=entries?.filter(e=>e.h===result&&e.ok).map(({name,id})=>({name,id}))
+ const updateKey=[room,round,result,winner].join('/')
+ if(!list?.length||updateKey===sentWheel)return
+ sentWheel=updateKey
+ channel.postMessage({op:'wheel',room,round,side:result,winner,prize,list})
+}
+function present(fromRelay=false){
+ if(mod)return
  const {result,winner,me,entries}=state
  const candidates=entries?entries.filter(e=>e.h===result&&e.ok):paired
  const expected=state.board?.wishes?.filter(e=>e.h===result&&e.ok)
@@ -493,20 +514,21 @@ function present(){
  const complete=expected&&ids.size===expected.length&&expected.every(e=>ids.has(e.id))&&candidates.length===ids.size
  const list=complete?candidates:[]
  const index=list.findIndex(e=>e.id===winner)
- const updateKey=[room,round,result,winner].join('/')
- if(mod&&channel&&list.length&&updateKey!==sentWheel){sentWheel=updateKey;channel.postMessage({op:'wheel',room,side:result,winner,prize:state.prize,list:list.map(({name,id})=>({name,id}))})}
- if(host&&!demo&&!list.length&&result!=='tie')channel?.postMessage({op:'needList',room})
- $('lottery').hidden=!list.length
+ if(host&&!fromRelay&&!demo&&!list.length&&result!=='tie')channel?.postMessage({op:'needList',room,round})
+ $('lottery').hidden=!host||!list.length||$('final').classList.contains('revealed')
+ if(host&&list.length)$('again').hidden=false
+ if(host&&$('final').classList.contains('revealed'))return
  $('mine').textContent=me.id?'你的号码 · Ticket #'+me.id+' · 请勿关闭 · Keep open for replay':''
- if(result==='tie'){$('lucky').textContent='准备再战 · Rematch';$('prize').textContent='';return}
+ if(result==='tie'){$('again').disabled=false;$('lucky').textContent='准备再战 · Rematch';$('prize').textContent='';return}
  const signature=JSON.stringify([room,round,result,list.map(e=>[e.id,e.name])])
  if(signature!==drawKey){
   drawKey=signature;animation?.cancel();spun=false
   if(list.length)wheel(list)
  }
- $('spin').disabled=!!winner
+ $('spin').disabled=!!winner||Date.now()<requestedUntil
+ $('again').disabled=!!$('spin').disabled&&!$('final').classList.contains('revealed')&&result!=='tie'
  const spinTitle=result==='T'?'TAIHANG GIFT SPIN':'KUNLUN GIFT SPIN'
- $('spinNote').textContent=spinTitle
+ $('spinNote').textContent=!winner&&Date.now()<requestedUntil?'正在抽奖 · Drawing…':spinTitle
  $('spin').setAttribute('aria-label',spinTitle)
  if(!winner){
   $('prize').textContent=''
@@ -514,10 +536,22 @@ function present(){
   return
  }
  const reveal=()=>{
+  if(drawKey!==signature||state.winner!==winner||previous!=='final')return
+  if(host){
+   $('lottery').hidden=true
+   $('final').classList.add('revealed')
+   $('prize').textContent=list[index].name
+   $('lucky').textContent='恭喜获奖 · Grand prize #'+winner
+   $('mine').textContent=state.prize?'“'+displayWish(state.prize)+'”':''
+   $('again').disabled=false
+   celebrate(false)
+   return
+  }
   $('lucky').textContent='大奖 · Grand prize #'+winner
   $('prize').textContent=(index>=0?list[index].name+(mod?' · '+list[index].home:'')+'  ':'')+'“'+displayWish(state.prize)+'”'
   if(winner===me.id)$('mine').textContent='恭喜！请出示此页领奖 · Show your teacher this ticket!'
  }
+ if(host&&index<0){$('lottery').hidden=true;$('lucky').textContent='请在同一浏览器打开审核页 · Keep the moderator tab open in this browser';return}
  if(index<0){if(!spun){spun=true;setTimeout(()=>{if(drawKey===signature)reveal()},5200)}else if($('lucky').textContent.includes('Grand prize'))reveal();return}
  if(spun){if(winner===me.id)$('mine').textContent='恭喜！请出示此页领奖 · Show your teacher this ticket!';return}
  spun=true;$('lucky').textContent='';$('prize').textContent=''
@@ -526,13 +560,17 @@ function present(){
  animation.onfinish=reveal
 }
 $('spin').onclick=()=>{
- if(!state.result||state.winner||$('lottery').hidden)return
+ if(!host||!state.result||state.winner||$('lottery').hidden||$('spin').disabled)return
+ $('wheelNames').open=false
  if(demo){
   const list=state.entries.filter(x=>x.h===state.result&&x.ok)
   const lucky=list[Math.floor(Math.random()*list.length)]
   state.winner=lucky.id;state.prize=lucky.msg;present()
- }else if(mod)run('spin')
- else channel?.postMessage({op:'spin',room})
+ }else{
+  requestedUntil=Date.now()+8000
+  present()
+  channel?.postMessage({op:'spin',room,round})
+ }
 }
 function practice(){
  taps=0;lastTap=-Infinity;state.start=Date.now()+3000
