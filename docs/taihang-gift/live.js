@@ -28,7 +28,7 @@ if(channel)channel.onmessage=({data})=>{
   if(previous==='final')present(true)
   return
  }
- if(data.op==='spin'&&mod&&state.result&&state.result!=='tie'&&!state.winner){run('spin');return}
+ if(data.op==='spin'&&mod&&state.result&&!state.winner){run('spin');return}
  if(state.start)return
  if(host){
   $('strike').hidden=data.op!=='arm'
@@ -122,7 +122,7 @@ function nextPoll(){
  }
  if(!state)return jitter(2000,1500)
  if(!state.me.sent)return state.full&&!state.start?jitter(13000,4000):null
- if(state.result)return state.winner||state.result==='tie'?jitter(6500,2600):jitter(2400,1400)
+ if(state.result)return state.winner?jitter(6500,2600):jitter(2400,1400)
  if(!state.start)return jitter(6800,2600)
  const left=remaining()
  // One clock correction before kickoff, then a randomized first batch.
@@ -308,7 +308,7 @@ function render(){
  if(mod){
   $('lottery').hidden=true
   $('title').textContent='拔河成绩 · Final scores'
-  $('mine').textContent=result==='tie'?'平局 · Tie':winner?'抽奖结束 · Draw complete':'请在大屏抽奖 · Spin on the projector'
+  $('mine').textContent=winner?'抽奖结束 · Draw complete':'请在大屏抽奖 · Spin on the projector'
  }else present()
  }else if(start){
  $('board').hidden=student
@@ -496,10 +496,11 @@ function wheel(list){
  }
 }
 let requestedUntil=0
+function eligible(e){return e.ok&&(state.result==='tie'||e.h===state.result)}
 function sendRoster(){
- if(!mod||!channel||!state.result||state.result==='tie')return
+ if(!mod||!channel||!state.result)return
  const {result,winner,prize,entries}=state
- const list=entries?.filter(e=>e.h===result&&e.ok).map(({name,id})=>({name,id}))
+ const list=entries?.filter(eligible).map(({name,id})=>({name,id}))
  const updateKey=[room,round,result,winner].join('/')
  if(!list?.length||updateKey===sentWheel)return
  sentWheel=updateKey
@@ -508,28 +509,32 @@ function sendRoster(){
 function present(fromRelay=false){
  if(mod)return
  const {result,winner,me,entries}=state
- const candidates=entries?entries.filter(e=>e.h===result&&e.ok):paired
- const expected=state.board?.wishes?.filter(e=>e.h===result&&e.ok)
+ const candidates=entries?entries.filter(eligible):paired
+ const expected=state.board?.wishes?.filter(eligible)
  const ids=new Set(candidates.map(e=>e.id))
  const complete=expected&&ids.size===expected.length&&expected.every(e=>ids.has(e.id))&&candidates.length===ids.size
- const list=complete?candidates:[]
+ // Show tickets until the private roster arrives. Never draw from a partial list.
+ const list=complete?candidates:host?(expected||[]).map(e=>({id:e.id,name:'#'+e.id})):[]
  const index=list.findIndex(e=>e.id===winner)
- if(host&&!fromRelay&&!demo&&!list.length&&result!=='tie')channel?.postMessage({op:'needList',room,round})
+ if(host&&!fromRelay&&!demo&&!complete)channel?.postMessage({op:'needList',room,round})
  $('lottery').hidden=!host||!list.length||$('final').classList.contains('revealed')
  if(host&&list.length)$('again').hidden=false
  if(host&&$('final').classList.contains('revealed'))return
  $('mine').textContent=me.id?'你的号码 · Ticket #'+me.id+' · 请勿关闭 · Keep open for replay':''
- if(result==='tie'){$('again').disabled=false;$('lucky').textContent='准备再战 · Rematch';$('prize').textContent='';return}
  const signature=JSON.stringify([room,round,result,list.map(e=>[e.id,e.name])])
  if(signature!==drawKey){
   drawKey=signature;animation?.cancel();spun=false
   if(list.length)wheel(list)
  }
- $('spin').disabled=!!winner||Date.now()<requestedUntil
- $('again').disabled=!!$('spin').disabled&&!$('final').classList.contains('revealed')&&result!=='tie'
- const spinTitle=result==='T'?'TAIHANG GIFT SPIN':'KUNLUN GIFT SPIN'
+ $('spin').disabled=!complete||!!winner||Date.now()<requestedUntil
+ $('again').disabled=!!winner||Date.now()<requestedUntil
+ const spinTitle=result==='tie'?'TAIHANG × KUNLUN GIFT SPIN':result==='T'?'TAIHANG GIFT SPIN':'KUNLUN GIFT SPIN'
  $('spinNote').textContent=!winner&&Date.now()<requestedUntil?'正在抽奖 · Drawing…':spinTitle
  $('spin').setAttribute('aria-label',spinTitle)
+ if(host&&!complete){
+  $('lucky').textContent='请在同一浏览器打开审核页 · Keep the moderator tab open in this browser to load names'
+  return
+ }
  if(!winner){
   $('prize').textContent=''
   $('lucky').textContent=list.length?'':host?'请在同一浏览器打开审核页 · Open the moderator tab in this browser to load names':mod?'正在核对名单 · Checking names…':'等待校长抽奖 · Waiting for the principal'
@@ -563,7 +568,7 @@ $('spin').onclick=()=>{
  if(!host||!state.result||state.winner||$('lottery').hidden||$('spin').disabled)return
  $('wheelNames').open=false
  if(demo){
-  const list=state.entries.filter(x=>x.h===state.result&&x.ok)
+  const list=state.entries.filter(eligible)
   const lucky=list[Math.floor(Math.random()*list.length)]
   state.winner=lucky.id;state.prize=lucky.msg;present()
  }else{
@@ -616,6 +621,13 @@ function rehearse(){
  const arrivals=setInterval(()=>{arrive();if(b.wishes.length===names.length)clearInterval(arrivals)},crowd?70:560)
  for(const h of ['T','K'])$('boost'+h).onclick=()=>{
   if(remaining()<=15000&&remaining()>0&&!state.result){b[h==='T'?'ts':'ks']++;render()}
+ }
+ if(params.get('demo')==='tie'){
+  clearInterval(arrivals)
+  while(b.wishes.length<names.length)arrive(false)
+  state.start=Date.now()-17000;state.result='tie'
+  $('demoFlag').textContent='平局彩排 · 0–0 DEMO'
+  render()
  }
  $('strike').onclick=()=>beginRace(25000)
  function beginRace(delay){
